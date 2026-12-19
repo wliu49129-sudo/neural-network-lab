@@ -8,7 +8,13 @@
 
 打开[在线课程](https://wliu49129-sudo.github.io/neural-network-lab/)即可浏览课程、时间线和结构图。下载或克隆仓库后，也可以离线打开 `index.html`。
 
-要运行真实推理，请使用 Python 3.11 或 3.12，在项目目录执行下列命令。建议先创建并激活虚拟环境。
+### 一键启动
+
+下载 [Windows x64 启动包](https://github.com/wliu49129-sudo/neural-network-lab/releases/latest/download/Neural-Network-Lab-windows-x64.zip) 或 [Linux x64 启动包](https://github.com/wliu49129-sudo/neural-network-lab/releases/latest/download/Neural-Network-Lab-linux-x64.tar.gz)。完整解压后，双击 `Start-Neural-Network-Lab.exe`（Windows）或 `Start-Neural-Network-Lab`（Linux）。默认浏览器会打开进度页，环境和模型准备好后自动进入图片实验。保留解压目录即可复用已下载的文件。
+
+### 手动安装
+
+如果使用源码，请准备 Python 3.11 或 3.12，在项目目录执行下列命令。建议先创建并激活虚拟环境。
 
 [本机图片推理指南](https://wliu49129-sudo.github.io/neural-network-lab/inference-setup.html)提供 Windows、Linux 和 macOS 的分系统步骤。下面是 Windows 和 Linux 的通用安装命令。
 

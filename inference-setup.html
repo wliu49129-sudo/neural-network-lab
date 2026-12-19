@@ -21,14 +21,24 @@
       <p>用同一张图跑 11 个视觉模型，比较各层热力图和分类、检测、分割结果。图片和特征在你的电脑内存中处理。</p>
     </div>
     <div class="setup-actions">
-      <a href="https://github.com/wliu49129-sudo/neural-network-lab/archive/refs/heads/main.zip">下载推理项目（ZIP） ↓</a>
+      <a href="https://github.com/wliu49129-sudo/neural-network-lab/releases/latest/download/Neural-Network-Lab-windows-x64.zip">下载 Windows x64（ZIP） ↓</a>
+      <a href="https://github.com/wliu49129-sudo/neural-network-lab/releases/latest/download/Neural-Network-Lab-linux-x64.tar.gz">下载 Linux x64（TAR.GZ） ↓</a>
       <a id="open-local" href="http://127.0.0.1:8765/inference.html">已启动服务，打开本机实验 ↗</a>
     </div>
   </header>
   <section class="run-section" aria-labelledby="setup-title">
-    <div class="run-section-head"><div><h2 id="setup-title">首次运行</h2><p>需要 <a href="https://www.python.org/downloads/">Python 3.11 或 3.12</a>。CPU 即可运行。首次下载模型权重约 1.3 GiB。</p></div></div>
+    <div class="run-section-head"><div><h2 id="setup-title">解压后双击启动</h2><p>启动器会自动准备 Python、依赖和模型。首次需联网，模型约 1.3 GiB，建议预留 6 GiB 磁盘空间。</p></div></div>
     <ol class="setup-steps">
-      <li>下载 ZIP 并解压，在包含 <code>inference_server.py</code> 的文件夹打开终端。</li>
+      <li>下载自己系统的启动包并完整解压。</li>
+      <li>Windows 双击 <code>Start-Neural-Network-Lab.exe</code>。Linux 双击 <code>Start-Neural-Network-Lab</code>，按文件管理器提示选择运行。</li>
+      <li>浏览器会显示安装进度，完成后自动进入图片实验。下次用同一个文件夹里的启动器，依赖和模型会直接复用。</li>
+    </ol>
+    <p class="note setup-note">如果 Linux 未保留文件的执行权限，可在文件属性的「权限」页允许执行。结束实验请点页底的「启动器与停止服务」。</p>
+  </section>
+  <section class="run-section" aria-labelledby="manual-title">
+    <div class="run-section-head"><div><h2 id="manual-title">手动安装</h2><p>可用于 macOS 或已有环境。<a href="https://github.com/wliu49129-sudo/neural-network-lab/archive/refs/heads/main.zip">下载源码 ZIP</a>，并准备 <a href="https://www.python.org/downloads/">Python 3.11 或 3.12</a>。</p></div></div>
+    <ol class="setup-steps">
+      <li>解压源码 ZIP，在包含 <code>inference_server.py</code> 的文件夹打开终端。</li>
       <li>选择自己的系统，按顺序运行命令。
         <details class="setup-platform">
           <summary>Windows（PowerShell）</summary>
