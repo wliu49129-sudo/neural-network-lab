@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>神经网络实验室启动器</title>
+<style>
+  :root{font:16px/1.6 system-ui,sans-serif;color:#17274a;background:#edf2fa}
+  body{margin:0;padding:clamp(16px,6vw,70px)}
+  main{max-width:680px;margin:auto;padding:clamp(16px,5vw,36px);background:white;border:1px solid #d6e0f1;border-radius:16px}
+  h1{font-size:clamp(23px,5vw,34px);line-height:1.15;margin:0 0 20px}
+  p{margin:10px 0} pre{white-space:pre-wrap;overflow-wrap:anywhere;min-height:100px;max-height:260px;overflow:auto;padding:10px;border-radius:8px;background:#f2f6fd;font-size:13px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+  a,button{font:inherit;text-decoration:none;color:#183e94;border:1px solid #b6c9ef;background:#f2f6fd;padding:7px 12px;border-radius:7px;cursor:pointer}
+  a{color:white;background:#2649cb;border-color:#2649cb}
+</style>
+</head>
+<body>
+<main>
+  <h1>神经网络实验室启动器</h1>
+  <p id="status" role="status">正在准备本机图片推理。</p>
+  <p>首次启动会下载 Python、依赖和 11 个模型。关闭浏览器标签页后，下载会继续。</p>
+  <pre id="output" aria-label="启动日志"></pre>
+  <div class="actions"><a id="experiment" href="/inference.html" hidden>打开图片推理</a>
+    <button id="stop" type="button">停止服务</button></div>
+</main>
+<script>
+  const status = document.getElementById('status');
+  const output = document.getElementById('output');
+  const experiment = document.getElementById('experiment');
+  const stop = document.getElementById('stop');
+  const options = new URL(location.href).searchParams;
+  const models = options.get('models');
+  if (models) experiment.search = new URLSearchParams({models});
+  let active = true;
+
+  stop.addEventListener('click', async () => {
+    stop.disabled = true;
+    try {
+      const response = await fetch('/launcher/stop', {method:'POST'});
+      if (!response.ok) throw new Error('关闭失败');
+      active = false;
+      status.textContent = '服务已停止，可以关闭此页。';
+      experiment.hidden = true;
+    } catch {
+      stop.disabled = false;
+      status.textContent = '停止请求失败，请重试。';
+    }
+  });
+
+  async function check() {
+    if (!active) return;
+    try {
+      const response = await fetch('/launcher/state');
+      const state = await response.json();
+      if (!active) return;
+      output.textContent = (state.lines || []).join('\n');
+      output.scrollTop = output.scrollHeight;
+      if (state.phase === 'ready') {
+        status.textContent = '模型已就绪，可以上传图片。';
+        experiment.hidden = false;
+        if (!options.has('manage')) location.replace(experiment.href);
+        return;
+      }
+      if (state.phase === 'error') {
+        status.textContent = '启动未完成。请查看日志，停止服务后可重新双击重试。';
+        return;
+      }
+    } catch {
+      if (active) status.textContent = '正在等待启动器响应。';
+    }
+    setTimeout(check, 900);
+  }
+  check();
+</script>
+</body>
+</html>

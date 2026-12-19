@@ -1,8 +1,9 @@
 """Fetch the official pretrained checkpoints used by the local lab."""
 
 from hashlib import file_digest
+from http.client import HTTPException
 from pathlib import Path
-import shutil
+from time import sleep
 from urllib.request import urlopen
 
 DIRECTORY = Path(__file__).resolve().parent / ".inference-cache" / "weights"
@@ -45,21 +46,43 @@ def verified(path, checksum):
         return file_digest(stream, "sha256").hexdigest() == checksum
 
 
+def download(url, pending):
+    with urlopen(url, timeout=45) as response, pending.open("wb") as destination:
+        total = int(response.headers.get("Content-Length", 0))
+        received = 0
+        next_notice = 16 * 1024 * 1024
+        while chunk := response.read(1024 * 1024):
+            destination.write(chunk)
+            received += len(chunk)
+            if received >= next_notice:
+                full_size = f" / {total / 2**20:.0f} MiB" if total else ""
+                print(f"  {received / 2**20:.0f} MiB{full_size}", flush=True)
+                next_notice += 16 * 1024 * 1024
+
+
 def main():
     DIRECTORY.mkdir(parents=True, exist_ok=True)
-    for filename, url, checksum in CHECKPOINTS:
+    for index, (filename, url, checksum) in enumerate(CHECKPOINTS, 1):
         target = DIRECTORY / filename
         if verified(target, checksum):
             print(f"{filename}: already verified", flush=True)
             continue
         pending = target.with_suffix(target.suffix + ".partial")
-        print(f"Downloading {filename}", flush=True)
-        with urlopen(url, timeout=35) as response, pending.open("wb") as destination:
-            shutil.copyfileobj(response, destination, length=1024 * 1024)
-        if not verified(pending, checksum):
-            raise RuntimeError(f"Integrity check failed for {filename}.")
-        pending.replace(target)
-        print(f"{filename}: verified", flush=True)
+        print(f"[{index}/{len(CHECKPOINTS)}] Downloading {filename}", flush=True)
+        for attempt in range(1, 4):
+            try:
+                download(url, pending)
+                if not verified(pending, checksum):
+                    raise RuntimeError(f"Integrity check failed for {filename}.")
+                pending.replace(target)
+                print(f"{filename}: verified", flush=True)
+                break
+            except (OSError, HTTPException, RuntimeError) as error:
+                pending.unlink(missing_ok=True)
+                if attempt == 3:
+                    raise
+                print(f"{filename}: retry {attempt}/2 ({error})", flush=True)
+                sleep(attempt * 2)
 
 
 if __name__ == "__main__":

@@ -745,7 +745,7 @@ def main():
     torch.set_num_threads(3)
     torch.set_num_interop_threads(1)
     with ThreadingHTTPServer(("127.0.0.1", args.port), InferenceHandler) as server:
-        print(f"Neural Network Lab listening at http://127.0.0.1:{args.port}/inference.html", flush=True)
+        print(f"Neural Network Lab listening at http://127.0.0.1:{server.server_port}/inference.html", flush=True)
         server.serve_forever()
 
 

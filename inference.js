@@ -62,6 +62,7 @@ async function checkService() {
   try {
     const response = await fetch('/api/status', {signal:AbortSignal.timeout(5000)});
     if (!response.ok) throw new Error('状态不可用');
+    byId('launcher-entry').hidden = response.headers.get('X-Neural-Lab-Launcher') !== '1';
     const status = await response.json();
     serviceReady = status.ready;
     buildModelPicker(status.models || []);

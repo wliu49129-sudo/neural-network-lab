@@ -1,0 +1,29 @@
+name: Test Windows launcher
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-2025
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Build Windows x64 package
+        run: python launcher/build_packages.py dist --platform windows
+      - name: Install and infer through the extracted package
+        run: python launcher/smoke_test.py dist/Neural-Network-Lab-windows-x64.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows-x64-package
+          path: dist/Neural-Network-Lab-windows-x64.zip
+          if-no-files-found: error

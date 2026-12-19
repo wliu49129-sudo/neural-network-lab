@@ -1,0 +1,22 @@
+神经网络实验室 · 一键图片推理
+
+1. 完整解压压缩包，保留 app 和 tools 文件夹。
+2. Windows 10/11 x64 双击 Start-Neural-Network-Lab.exe。
+   Linux x64 双击 Start-Neural-Network-Lab。
+   Linux 文件管理器若要求确认执行，选择运行。若没有保留执行权限，
+   可在文件属性的「权限」页允许执行程序。
+3. 默认浏览器会打开启动进度页。首次启动需联网下载 Python、依赖和
+   约 1.3 GiB 模型权重。请预留至少 6 GiB 可用磁盘空间。
+4. 进度页自动进入图片实验后，可以先运行公交车示例，再上传自己的图片。
+   推理在本机运行。实验页底部的「启动器与停止服务」可以结束进程。
+
+后续使用请保留解压目录，双击同一个启动器即可。
+如果启动失败，可查看浏览器中的日志，或解压目录内 .runtime/startup.log。
+
+在线课程
+https://wliu49129-sudo.github.io/neural-network-lab/
+
+示例图来源
+https://github.com/ultralytics/ultralytics/blob/main/ultralytics/assets/bus.jpg
+
+uv 和 Go 的许可见 tools 文件夹，VMamba 的许可见 app/vendor 文件夹。
