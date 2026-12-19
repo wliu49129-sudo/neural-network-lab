@@ -15,14 +15,14 @@ func pythonPath(venv string) string {
 func configureChild(_ *exec.Cmd) {}
 
 func openBrowser(address string) {
-	go func() {
-		if exec.Command("xdg-open", address).Run() == nil {
+	for _, args := range [][]string{{"xdg-open", address}, {"gio", "open", address}} {
+		command := exec.Command(args[0], args[1:]...)
+		if err := command.Start(); err == nil {
+			go command.Wait()
 			return
 		}
-		if exec.Command("gio", "open", address).Run() != nil {
-			showError("请在浏览器中打开 " + address)
-		}
-	}()
+	}
+	showError("请在浏览器中打开 " + address)
 }
 
 func showError(message string) {
