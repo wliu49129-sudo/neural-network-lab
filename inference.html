@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>真实图片推理实验 · 神经网络实验室</title>
+<link rel="stylesheet" href="models.css">
+<link rel="stylesheet" href="inference.css">
+<script src="inference.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="sitebar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">◫</span>神经网络实验室</a>
+    <nav class="topnav" aria-label="实验导航"><a href="#upload">选择图片</a><a href="#sync-viewer">同步播放</a><a href="model-compare.html">全部模型对比</a></nav>
+    <a class="return-link" href="models.html">← 模型时间线</a>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <header class="run-hero">
+    <div><p class="run-kicker">真实图片推理</p><h1>同一张图，<br>并排看模型响应。</h1><p>用同一张图片同步比较真实特征。半透明热力图会沿着模型的输入视野对齐回原图。</p></div>
+    <div class="run-model-legend">
+      <div><strong>YOLO11n</strong><span>三尺度特征 → 目标框与类别</span></div>
+      <div><strong>ResNet-50</strong><span>残差特征 → 整图分类</span></div>
+      <div><strong>ViT-B/16</strong><span>图像 token → 整图分类</span></div>
+    </div>
+  </header>
+
+  <section id="upload" class="run-section" aria-labelledby="upload-title">
+    <div class="run-section-head">
+      <div><h2 id="upload-title">选择一张图片</h2><p>JPG、PNG 或 WebP，最大 12 MB、2400 万像素。图片在本机内存中处理。</p></div>
+      <p class="service-status" id="service-status" role="status">正在连接本机服务</p>
+    </div>
+    <div class="upload-panel">
+      <div class="upload-actions">
+        <label class="upload-drop" for="upload-input" id="drop-zone">
+          <span class="upload-symbol" aria-hidden="true">↑</span><span><strong>选择图片</strong><small>也可以把图片拖到这里</small></span>
+        </label>
+        <input class="sr-only" type="file" id="upload-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        <div class="input-caption"><button id="sample-image" type="button" class="control-btn">使用公交车示例</button><span id="filename">尚未选择</span></div>
+        <fieldset class="live-picker"><legend>这次运行的模型</legend>
+          <div id="live-models" class="live-models"></div>
+          <div class="input-caption"><button type="button" id="choose-new" class="control-btn">选 U-Net、Mask R-CNN 与 VMamba</button><button type="button" id="choose-all" class="control-btn">选全部可运行模型</button><a href="model-compare.html">比较 64 个模型与概念 ↗</a></div>
+        </fieldset>
+        <label class="threshold-row" for="confidence"><span>检测分数阈值</span><output id="confidence-value" for="confidence">0.25</output></label>
+        <input id="confidence" type="range" min=".05" max=".9" step=".05" value=".25">
+        <div class="run-actions"><button type="button" id="run" class="control-btn run-primary" disabled>运行三个模型</button><label><input type="checkbox" id="auto-play" checked>完成后自动播放</label></div>
+        <p id="run-status" role="status">选一张图开始实验。</p>
+      </div>
+      <figure class="upload-preview"><img id="upload-preview" alt="选择的原图" hidden><figcaption id="upload-dimensions">原图预览</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="sync-viewer" class="run-section" aria-labelledby="sync-title">
+    <div class="run-section-head"><div><h2 id="sync-title">并排同步看特征</h2><p>按网络功能阶段对齐。色彩在各自热力图内归一化，用来比较响应区域。</p></div></div>
+    <div class="viewer">
+      <p id="sync-empty" class="viewer-empty">选好模型并运行后，就可以并排查看它们的实际响应。</p>
+      <div id="sync-ready" hidden>
+        <div class="sync-toolbar">
+          <div class="player-controls">
+            <button type="button" id="sync-prev" class="control-btn" aria-label="上一个同步阶段">←</button>
+            <button type="button" id="sync-play" class="control-btn run-primary" aria-pressed="false">▶ 同步播放</button>
+            <button type="button" id="sync-next" class="control-btn" aria-label="下一个同步阶段">→</button>
+            <label for="sync-speed">间隔 <select id="sync-speed"><option value="650">0.65 秒</option><option value="1500" selected>1.5 秒</option><option value="2400">2.4 秒</option></select></label>
+            <span id="sync-position"></span>
+          </div>
+          <ol id="sync-phases" class="sync-phases" aria-label="同步阶段"></ol>
+          <div class="sync-settings">
+            <label for="sync-mode">显示 <select id="sync-mode"><option value="overlay">半透明叠加原图</option><option value="heat">单独显示热力图</option><option value="source">模型实际视野</option></select></label>
+            <label for="sync-channel">特征 <select id="sync-channel"><option value="0">平均激活幅值</option><option value="1">代表通道 1</option><option value="2">代表通道 2</option><option value="3">代表通道 3</option></select></label>
+            <label for="sync-opacity" class="opacity-label"><span>叠加不透明度 <output id="sync-opacity-value" for="sync-opacity">58%</output></span><input id="sync-opacity" type="range" min="0" max="100" value="58"></label>
+            <figure class="heatmap-scale"><div id="sync-scale"></div><figcaption id="sync-scale-label">低幅值　　　　　　　高幅值</figcaption></figure>
+          </div>
+          <p id="sync-note" class="note">未被裁剪视野覆盖的地方保留原图。模型输入填充区在映回原图时去除。</p>
+        </div>
+        <div id="sync-cards" class="sync-cards"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="viewer" class="run-section" aria-labelledby="viewer-title">
+    <div class="run-section-head"><div><h2 id="viewer-title">单个模型的完整阶段</h2><p>点选更细的真实采样层，查看尺寸和代表通道。</p></div></div>
+    <div class="viewer">
+      <div class="model-select" id="model-tabs" role="group" aria-label="选择模型"></div>
+      <div id="viewer-empty" class="viewer-empty">完成一个模型的推理后，就可以查看它的真实特征。</div>
+      <div id="viewer-ready" hidden>
+        <div class="player-controls">
+          <button type="button" id="step-back" class="control-btn" aria-label="上一步">← 上一步</button>
+          <button type="button" id="play" class="control-btn run-primary" aria-pressed="false">▶ 自动播放</button>
+          <button type="button" id="step-forward" class="control-btn" aria-label="下一步">下一步 →</button>
+          <label for="speed">间隔 <select id="speed"><option value="650">0.65 秒</option><option value="1200" selected>1.2 秒</option><option value="2000">2 秒</option></select></label>
+          <span id="stage-number"></span>
+        </div>
+        <div class="viewer-content">
+          <nav aria-label="模型阶段" class="stage-nav"><ol id="stages" class="stage-list"></ol></nav>
+          <article class="stage-panel">
+            <div class="stage-title"><h3 id="stage-title"></h3><code id="stage-shape"></code></div>
+            <p id="stage-description"></p>
+            <div id="activation-content">
+              <div class="heatmap-grid">
+                <figure><figcaption id="reference-caption">模型输入视野</figcaption><div class="feature-image"><img id="original-stage-image" alt="当前模型处理的图像视野"></div></figure>
+                <figure><figcaption id="feature-caption">当前特征</figcaption><div class="feature-image feature-tile"><img id="feature-image" alt="当前层的特征图"></div></figure>
+              </div>
+              <div class="feature-tools" id="feature-tools">
+                <label for="channels">显示 <select id="channels"></select></label>
+                <label for="reference-image">对照 <select id="reference-image"><option value="input">模型视野</option><option value="original">上传原图</option></select></label>
+                <figure class="heatmap-scale"><div id="feature-scale"></div><figcaption id="feature-scale-label"></figcaption></figure>
+              </div>
+              <p class="note" id="reading-note"></p>
+            </div>
+            <div id="stage-result" hidden></div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="comparison" class="run-section" aria-labelledby="comparison-title">
+    <div class="run-section-head"><div><h2 id="comparison-title">同图结果对照</h2><p>检测输出框和类别，语义分割输出逐像素类别，实例分割为每个物体单独绘制掩码，分类输出整图类别分数。</p></div></div>
+    <div id="comparison-cards" class="comparison-cards"></div>
+    <p class="note">比较时也要看模型的输入裁剪、标签集合和目标。示例图来源 <a href="https://github.com/ultralytics/ultralytics/blob/main/ultralytics/assets/bus.jpg" target="_blank" rel="noopener">Ultralytics</a>。</p>
+  </section>
+  <footer><a href="models.html">← 模型时间线</a><a href="#main">↑ 返回页首</a></footer>
+</main>
+<noscript><p>启用 JavaScript 后可以选择图片并播放真实模型特征。</p></noscript>
+</body>
+</html>

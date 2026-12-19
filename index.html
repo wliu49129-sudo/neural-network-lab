@@ -1,0 +1,1987 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>神经网络实验室 · 从一个神经元到模型训练</title>
+<style>
+:root{
+  --bg:#f6f5ef;--paper:#fffefa;--ink:#192027;--muted:#56616b;--line:#dcded6;
+  --blue:#2549de;--blue-deep:#1b36a7;--sky:#edf1ff;--lime:#e4f2b9;--green:#3d5423;
+  --warm:#fff0e1;--rust:#88380b;--radius:20px;--mono:ui-monospace,"JetBrains Mono",Consolas,monospace;
+  --sans:Inter,system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.68 var(--sans)}
+h1,h2,h3,h4,p,figure{margin:0}
+button,input,select{font:inherit}
+input[type=range]{accent-color:var(--blue);width:100%;min-width:0}
+a{color:var(--blue-deep);text-underline-offset:.2em}
+button,select,label:has(input[type=radio]){cursor:pointer}
+button,select{min-height:40px}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #375bef;outline-offset:3px}
+[hidden]{display:none!important}
+.skip{position:fixed;left:12px;top:12px;padding:8px 12px;background:white;z-index:10;clip-path:inset(50%)}
+.skip:focus{clip-path:none}
+.readtrack{position:fixed;inset:0 0 auto;height:3px;z-index:9;pointer-events:none}
+.readtrack span{display:block;width:0%;height:100%;background:var(--blue)}
+.shell{display:grid;grid-template-columns:244px minmax(0,1fr);max-width:1670px;margin:auto}
+.sidebar{position:sticky;top:0;height:100vh;padding:35px 20px 22px 27px;border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}
+.brand{display:flex;align-items:center;gap:11px;font-size:17px;font-weight:780;color:var(--ink);text-decoration:none;line-height:1.3}
+.brandmark{display:grid;grid-template-columns:repeat(2,6px);grid-template-rows:repeat(2,6px);gap:3px;place-content:center;width:33px;height:33px;border-radius:9px;background:var(--blue)}
+.brandmark i{background:white;border-radius:100%}
+.brandmark i:nth-child(3){opacity:.4}
+.rail-label{font-size:12px;color:var(--muted);margin:46px 0 10px 9px}
+.nav{display:grid;gap:4px}
+.nav-title{color:var(--muted);font-size:11px;font-weight:750;padding:12px 8px 2px;letter-spacing:.08em}
+.nav a{display:grid;grid-template-columns:26px 1fr;gap:7px;align-items:center;padding:9px 8px;text-decoration:none;border-radius:9px;color:var(--muted);font-size:14px}
+.nav a:hover{background:#edede5;color:var(--ink)}
+.nav a[aria-current=true]{background:var(--sky);color:var(--blue-deep);font-weight:720}
+.nav a span{font:12px var(--mono);opacity:.86}
+.rail-bottom{margin-top:auto;padding:25px 8px 5px;font-size:12px;color:var(--muted)}
+.rail-bottom a{color:inherit}
+main{width:min(100%,1240px);padding:32px clamp(25px,4.3vw,68px) 45px;margin-inline:auto}
+.crumb{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:9px;padding:5px 0 23px}
+.crumb b{color:var(--ink)}
+.crumb .sep{color:#7f8891}
+.hero{position:relative;overflow:hidden;border-radius:26px;background:#152344;color:white;display:grid;grid-template-columns:1.07fr 1fr;align-items:center;gap:16px;padding:clamp(26px,4vw,58px);min-height:365px}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 90% 55%,#3257c17a 0%,transparent 66%),
+  radial-gradient(circle,#ffffff2c 1px,transparent 1px) top right/22px 22px;mask-image:linear-gradient(90deg,transparent 18%,black)}
+.hero>*{position:relative}
+.eyebrow{display:flex;align-items:center;gap:8px;font:700 12px var(--mono);letter-spacing:.12em}
+.hero .eyebrow{color:#cad6ff}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#c9e88f}
+.hero h1{font-size:clamp(36px,4vw,66px);letter-spacing:-.05em;line-height:1.11;margin:17px 0 16px;font-weight:860;text-wrap:balance}
+.hero h1 span{color:#dcf0a8}
+.hero p{color:#e1e9ff;max-width:36ch;font-size:14px;line-height:1.8}
+.hero-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.atlas-entry{display:block;margin:16px 0 0;padding:8px 9px;border:1px solid #c0cdef;border-radius:8px;
+  background:var(--sky);text-decoration:none;font-size:13px;font-weight:720}
+.atlas-entry:hover{background:#dde6ff}
+.btn,select{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--paper);padding:7px 13px;text-decoration:none;font-size:14px;font-weight:680;line-height:1.35}
+.btn:hover:not(:disabled),select:hover{border-color:#9ba9c6;background:#f6f7fd}
+.btn.primary{background:var(--blue);color:white;border-color:var(--blue)}
+.btn.primary:hover:not(:disabled){background:var(--blue-deep);border-color:var(--blue-deep)}
+.hero .btn{background:var(--lime);border-color:var(--lime);color:#17223a;min-height:43px}
+.hero .btn:hover{background:white;border-color:white}
+.hero-art{min-width:0;display:grid;gap:9px;align-self:center}
+.hero-art canvas{width:100%;height:235px;display:block}
+.hero-caption{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;color:#cedbfe;font-size:12px;text-align:center}
+.hero-caption span b{font:12px var(--mono);color:#f5f7ff;margin-inline-end:5px}
+.chapter{scroll-margin-top:22px;margin-top:58px;border-top:1px solid var(--line);padding-top:22px}
+.chapter.first{margin-top:35px}
+.chapter-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:15px;margin:0 0 18px}
+.chapter-index{width:37px;height:37px;background:var(--sky);color:var(--blue-deep);border-radius:9px;display:grid;place-items:center;font:700 13px var(--mono)}
+.chapter h2{font-size:clamp(23px,2.5vw,35px);line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
+.chapter-head p{color:var(--muted);margin-top:8px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(15px,2.6vw,28px);min-width:0}
+.panel h3{font-size:19px;line-height:1.3;letter-spacing:-.02em}
+.panel h4{font-size:14px;margin-bottom:6px}
+.panel-head{display:flex;align-items:start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.panel-head p,.muted{color:var(--muted);font-size:13px}
+.panel-head p{margin-top:5px}
+.formula{background:var(--sky);color:var(--blue-deep);border-radius:9px;padding:10px 13px;overflow-wrap:anywhere;font:14px/1.75 var(--mono)}
+.callout{background:#f2f4e7;border-left:3px solid #9bb349;padding:11px 14px;border-radius:0 9px 9px 0;color:#333e2a;font-size:13px;margin-top:14px}
+.lab-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.lab-row>*,.cards>*{min-width:0}
+.controls{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:end}
+.control{display:grid;gap:5px;min-width:0;color:var(--muted);font-size:13px}
+.control select{width:100%;color:var(--ink)}
+.control strong,.control output{color:var(--ink)}
+.ranges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;margin-bottom:13px}
+.range-line{display:flex;justify-content:space-between;gap:8px}
+.range-line output{font:700 13px/1.8 var(--mono)}
+.plot{width:100%;height:170px;display:block;background:#f8f9ff;border-radius:12px;margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.note{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.note h3{font-size:14px;margin-bottom:5px}
+.note p{font-size:13px;color:var(--muted)}
+details{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 15px;margin-top:10px}
+summary{cursor:pointer;font-weight:710}
+details p{color:var(--muted);font-size:14px;margin:8px 0 1px}
+details p+p{margin-top:9px}
+.matrix-lab{margin-top:19px;display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,.85fr) auto minmax(0,1fr);align-items:start;gap:12px}
+.matrix-lab.pool{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:22px;max-width:640px}
+.matrix-title{display:flex;justify-content:space-between;gap:6px;align-items:baseline;margin-bottom:8px;color:var(--muted);font-size:13px}
+.matrix-title strong{color:var(--ink);font-size:14px}
+.matrix-title span{font:12px var(--mono);white-space:nowrap}
+.arrow{color:var(--blue);font-size:22px;padding-top:45px;text-align:center;line-height:1}
+.matrix{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:4px;max-width:310px}
+.matrix.dragging{touch-action:none;user-select:none;cursor:crosshair}
+.matrix-navigation{display:none}
+.cell{min-height:0;min-width:0;padding:0;border-radius:6px;aspect-ratio:1.12;display:grid;place-items:center;border:1px solid transparent;font:700 clamp(10px,1.32vw,16px) var(--mono);color:var(--ink);background:var(--tile,#eff2f8)}
+.cell.pad{background:repeating-linear-gradient(135deg,#f2f3ef 0 4px,#e9ebe5 4px 8px);color:#637067}
+.cell.footprint{border-color:#dae5b2}
+.cell.window{background:var(--lime);border-color:#a0b95c}
+.cell.winner{background:#abc95b;border-color:#729335}
+button.cell:hover{border-color:var(--blue)}
+button.cell[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+.calc{margin-top:17px;display:grid;gap:8px}
+.calc-label{font-size:13px;color:var(--muted)}
+.legend-line{font-size:12px;color:var(--muted);margin-top:12px}
+.keydot{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--lime);border:1px solid #a0b95c;margin-right:4px}
+.nn-canvas{display:block;width:100%;height:202px;background:#f4f6ff;border-radius:13px;margin:15px 0}
+.training-header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0 9px}
+.training-header h4{margin:0}
+.training-header span{font:12px var(--mono);color:var(--muted)}
+.phase-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:13px}
+.phase-tabs .btn{font-size:12px;padding:7px 4px;white-space:normal}
+.phase-tabs .btn[aria-pressed=true]{background:var(--sky);border-color:#a6b6ff;color:var(--blue-deep)}
+.phase-tabs.arch-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.phase-body{min-height:184px}
+.phase-body .formula{margin-top:7px;white-space:pre-line}
+.phase-body p{font-size:13px;color:var(--muted);margin-top:7px}
+.actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:13px}
+.status{font-size:13px;margin-top:10px;color:var(--green);overflow-wrap:anywhere}
+.status:empty{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}
+.stat{background:#f5f6ef;border-radius:11px;padding:10px 12px;display:grid;gap:3px}
+.stat dt{font-size:12px;color:var(--muted)}
+.stat dd{font:700 17px var(--mono);margin:0;color:var(--ink)}
+.batch-strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:12px 0}
+.sample{padding:6px 0;background:var(--tile,#eff2f8);border:1px solid transparent;border-radius:7px;text-align:center;font:700 13px/1.65 var(--mono)}
+.sample small{display:block;font:11px var(--sans);color:#39434f}
+.sample.current{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}
+.sample.visited{opacity:.66}
+.batch-demo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:15px}
+.quiz{display:grid;gap:12px;margin-top:12px}
+fieldset{min-width:0;margin:0;padding:12px 13px;border:1px solid var(--line);border-radius:12px}
+legend{font-weight:750;padding-inline:5px}
+fieldset label{display:flex;align-items:baseline;gap:7px;font-size:14px;padding:4px 0}
+fieldset input{accent-color:var(--blue)}
+.feedback{margin-top:6px;font-size:13px;color:var(--blue-deep)}
+.feedback[data-result=incorrect]{color:var(--rust)}
+.topic-finder{background:#eeefe6;border:1px solid var(--line);border-radius:14px;padding:13px 16px;margin-top:13px}
+.topic-finder label{display:block;font-size:13px;font-weight:720;margin-bottom:5px}
+.search-row{display:flex;align-items:center;gap:8px}
+.search-row input{width:100%;min-width:0;min-height:42px;padding:7px 11px;border:1px solid var(--line);background:var(--paper);border-radius:8px;font:inherit}
+.search-list{margin:10px 0 0;padding:0;list-style:none}
+.search-list a{display:block;border-radius:8px;padding:6px 8px;text-decoration:none}
+.search-list a:hover{background:var(--sky)}
+.search-list a strong{display:block;color:var(--blue-deep);font-size:14px}
+.search-list a span{color:var(--muted);font-size:13px}
+.section-steps{display:grid;gap:9px;list-style:none;padding:0;margin:12px 0 0}
+.section-steps li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:start}
+.section-steps li b{display:grid;place-items:center;border-radius:8px;min-width:28px;height:28px;background:var(--sky);color:var(--blue-deep);font:700 12px var(--mono)}
+.section-steps li strong{display:block}
+.section-steps li p{color:var(--muted);font-size:13px}
+.lesson-table{width:100%;border-collapse:collapse;margin:10px 0 0;font-size:13px;text-align:left}
+.lesson-table th,.lesson-table td{border-bottom:1px solid var(--line);padding:8px 7px;vertical-align:top;overflow-wrap:anywhere}
+.lesson-table thead th{color:var(--blue-deep);font-weight:750;background:var(--sky)}
+.lesson-table tbody th{font-weight:690}
+.lesson-table tr:last-child>*{border-bottom:0}
+.wide-plot{height:248px;margin:0}
+.math-lines{margin-top:10px;white-space:pre-line}
+#metric-samples{grid-template-columns:repeat(6,minmax(0,1fr))}
+.normalize-lab{grid-template-columns:1fr auto 1fr;max-width:680px}
+.attention-lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:14px}
+.att-table{border-collapse:separate;border-spacing:4px;table-layout:fixed;width:100%;font-size:12px}
+.att-table th,.att-table td{text-align:center;padding:0}
+.att-table th{font-weight:690;color:var(--muted)}
+.att-table th:first-child{width:19%}
+.att-table button{display:block;width:100%;padding:0 2px;font-size:12px}
+.att-table td{height:37px;border-radius:6px;background:var(--tile);font:700 12px var(--mono)}
+.att-table tr.active td{box-shadow:inset 0 0 0 1px var(--blue)}
+.att-table td.masked{color:#637067;background:repeating-linear-gradient(135deg,#f3f4f0 0 4px,#e9ebe5 4px 8px)}
+.catalog-tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.catalog-tabs .btn[aria-pressed=true]{background:var(--sky);color:var(--blue-deep);border-color:#a5b5f7}
+.catalog-body{padding-top:12px;border-top:1px solid var(--line)}
+.catalog-chain{margin:9px 0}
+.catalog-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.catalog-specs .note{background:#f9faf5}
+.pixel-matrix .cell{aspect-ratio:1;border-radius:3px}
+.pixel-matrix .cell[aria-pressed=true]{background:var(--tile);border:2px solid #193ecc;box-shadow:inset 0 0 0 1px white}
+.code-box{padding:13px;background:#182442;color:#e5edff;border-radius:10px;overflow:auto;font:13px/1.6 var(--mono);tab-size:4}
+.source-list{margin:8px 0 1px;padding-left:20px;font-size:13px}
+.source-list li{margin:5px 0}
+.read-source{font-size:12px;color:var(--muted);margin-top:10px}
+.pill-line{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.pill-line span{padding:3px 8px;background:var(--sky);color:var(--blue-deep);border-radius:6px;font:12px/1.5 var(--mono)}
+.param-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 13px;margin-top:12px}
+.param-grid select{padding-inline:7px}
+.layer-set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.layer-set fieldset{padding:9px 10px 10px}
+.layer-set legend{color:var(--blue-deep);font-size:13px}
+.layer-set .param-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0;gap:6px}
+.rf-map{display:grid;grid-template-columns:repeat(var(--rf-cols),minmax(0,1fr));gap:3px;margin-top:11px}
+.rf-map span{aspect-ratio:1;max-height:26px;min-height:8px;background:#eef0f1;border-radius:3px}
+.rf-map .span{background:#f0f4df;box-shadow:inset 0 0 0 1px #d5e3a6}
+.rf-map .actual{background:#bad778;box-shadow:inset 0 0 0 1px #8fa951}
+.legend-line strong{font-weight:740;color:var(--ink)}
+.space-result{margin-top:12px}
+.space-status{color:var(--rust);min-height:0}
+.space-status:empty{display:none}
+footer{margin-top:45px;border-top:1px solid var(--line);padding:16px 0;display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}
+@media(max-width:1080px){
+  .shell{grid-template-columns:208px minmax(0,1fr)}
+  .sidebar{padding-inline:18px}
+  main{padding-inline:28px}
+  .hero{padding:34px;min-height:330px}
+  .hero-art canvas{height:204px}
+}
+@media(max-width:840px){
+  .shell{display:block}
+  .sidebar{position:static;height:auto;padding:15px clamp(16px,4vw,28px) 10px;border-right:0;border-bottom:1px solid var(--line)}
+  .rail-label,.rail-bottom,.nav-title{display:none}
+  .nav{display:flex;overflow:auto;gap:4px;margin-top:10px;padding-bottom:3px}
+  .nav a{display:flex;gap:5px;white-space:nowrap;padding:5px 8px;font-size:13px}
+  main{padding-top:16px}
+}
+@media(max-width:560px){
+  main{padding-inline:14px}
+  .crumb{padding-bottom:13px}
+  .hero{grid-template-columns:1fr;gap:12px;padding:24px;min-height:0}
+  .hero h1{font-size:40px}
+  .hero-art canvas{height:140px}
+  .hero-caption{font-size:11px}
+  .chapter{margin-top:36px}
+  .chapter-head{gap:10px}
+  .lab-row,.batch-demo,.attention-lab,.catalog-specs{grid-template-columns:1fr}
+  .cards{grid-template-columns:1fr}
+  .matrix-lab{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.05fr);gap:7px}
+  .matrix-lab.pool{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .matrix-lab.normalize-lab{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .matrix-lab .arrow{display:none}
+  .matrix-title{display:block;line-height:1.35}
+  .matrix-title span{display:block}
+  .matrix{gap:2px}
+  .matrix-navigation{display:flex;gap:7px;margin-top:10px}
+  .matrix-navigation .btn{min-height:44px}
+  .cell{border-radius:3px}
+  .phase-tabs.arch-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .param-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .layer-set{grid-template-columns:1fr}
+  .rf-map{gap:1px}
+  #metric-samples{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .stat{padding:7px}
+  .stat dd{font-size:15px}
+  .nn-canvas{height:175px}
+  .sample{font-size:11px}
+  .sample small{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="readtrack" aria-hidden="true"><span id="reading"></span></div>
+<div class="shell">
+<aside class="sidebar">
+  <a class="brand" href="#top"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>神经网络实验室</a>
+  <p class="rail-label">学习路径</p>
+  <nav class="nav" aria-label="章节导航">
+    <p class="nav-title">基础与手算</p>
+    <a href="#neuron" aria-current="true"><span>01</span>神经元与激活</a>
+    <a href="#convolution"><span>02</span>卷积层</a>
+    <a href="#pooling"><span>03</span>池化层</a>
+    <a href="#spatial"><span>04</span>步长与感受野</a>
+    <a href="#training"><span>05</span>前向与反向传播</a>
+    <a href="#batch"><span>06</span>Batch Size</a>
+    <a href="#building"><span>07</span>搭建完整网络</a>
+    <a href="#math"><span>08</span>数学与张量</a>
+    <p class="nav-title">训练与架构</p>
+    <a href="#objectives"><span>09</span>损失与评估</a>
+    <a href="#optimization"><span>10</span>优化器与学习率</a>
+    <a href="#generalization"><span>11</span>归一化与泛化</a>
+    <a href="#attention"><span>12</span>注意力与 Transformer</a>
+    <a href="#architectures"><span>13</span>模型家族</a>
+    <a href="#generative"><span>14</span>生成模型</a>
+    <p class="nav-title">实战</p>
+    <a href="#practice"><span>15</span>工程实践与排错</a>
+    <a href="#quiz"><span>16</span>自测</a>
+  </nav>
+  <p class="rail-bottom"><a href="#top">↑ 返回页首</a></p>
+</aside>
+<main id="main">
+  <div id="top" class="crumb"><b>神经网络</b><span class="sep">/</span>从输入到训练</div>
+  <header class="hero">
+    <div>
+      <div class="eyebrow">NEURAL NETWORK LAB</div>
+      <h1>神经网络，<br><span>一步一步算。</span></h1>
+      <p>从卷积窗口和梯度手算开始，练到 Transformer、扩散模型和完整训练流程。</p>
+      <div class="hero-actions"><a href="#neuron" class="btn">开始实验 <span aria-hidden="true">↓</span></a><a href="#spatial" class="btn">步长与输出尺寸</a><a href="models.html" class="btn">视觉与大模型时间线 ↗</a><a href="inference.html" class="btn">真实图片实验 ↗</a></div>
+    </div>
+    <figure class="hero-art">
+      <canvas id="hero-network" aria-label="含两个隐藏层的神经网络示意图" role="img"></canvas>
+      <figcaption class="hero-caption"><span><b>x</b>输入</span><span><b>h</b>隐藏层</span><span><b>ŷ</b>预测</span></figcaption>
+    </figure>
+  </header>
+  <div class="topic-finder">
+    <label for="topic-search">查找知识点</label>
+    <div class="search-row"><input id="topic-search" type="search" autocomplete="off" placeholder="试试「步长」「感受野」「梯度累积」或「扩散」"></div>
+    <p id="topic-status" class="muted" role="status"></p>
+    <ul id="topic-results" class="search-list" hidden></ul>
+  </div>
+  <details>
+    <summary>按你的目标选择学习路线</summary>
+    <p><strong>从零学原理</strong>　先玩<a href="#neuron">神经元</a>，理解<a href="#convolution">卷积</a>、<a href="#pooling">池化</a>和<a href="#spatial">步长</a>，再手算<a href="#training">反向传播</a>和<a href="#batch">批量更新</a>。</p>
+    <p><strong>动手训练模型</strong>　从<a href="#math">张量形状</a>出发，练习选<a href="#objectives">损失和指标</a>，比较<a href="#optimization">优化器</a>，最后跑<a href="#practice">训练小项目</a>。</p>
+    <p><strong>理解大模型</strong>　先看<a href="#attention">注意力</a>与<a href="#architectures">模型家族</a>，再学习<a href="#generative">生成与预训练</a>。</p>
+  </details>
+
+  <section id="neuron" class="chapter first" aria-labelledby="neuron-title">
+    <header class="chapter-head"><span class="chapter-index">01</span><div><h2 id="neuron-title">一个神经元是怎么算的？</h2><p>输入乘各自的权重，加上偏置，再经过激活函数。</p></div></header>
+    <div class="lab-row">
+      <div class="panel">
+        <div class="panel-head"><div><h3>输入、权重与偏置</h3><p>固定第二个输入 x₂ = −1、权重 w₂ = 0.5。</p></div></div>
+        <div class="ranges">
+          <label class="control"><span class="range-line">输入 x₁ <output id="nx-value" for="nx"></output></span><input id="nx" type="range" min="-3" max="3" step=".1" value="2"></label>
+          <label class="control"><span class="range-line">权重 w₁ <output id="nw-value" for="nw"></output></span><input id="nw" type="range" min="-2" max="2" step=".1" value="0.8"></label>
+          <label class="control"><span class="range-line">偏置 b <output id="nb-value" for="nb"></output></span><input id="nb" type="range" min="-2" max="2" step=".1" value="-0.5"></label>
+          <label class="control">激活函数<select id="activation"><option value="relu">ReLU</option><option value="sigmoid">Sigmoid</option><option value="tanh">Tanh</option><option value="identity">恒等函数</option></select></label>
+        </div>
+        <div class="formula" id="neuron-calc"></div>
+      </div>
+      <figure class="panel">
+        <h3>激活函数曲线</h3>
+        <canvas class="plot" id="activation-chart" aria-label="激活函数曲线，横轴是加权和 z，纵轴是输出 a" role="img"></canvas>
+        <figcaption id="activation-tip" class="legend-line"></figcaption>
+      </figure>
+    </div>
+    <div class="cards">
+      <article class="note"><h3>权重 w</h3><p>决定输入怎样影响结果。例如 w₁ 为负时，x₁ 增大反而会让加权和 z 变小。</p></article>
+      <article class="note"><h3>偏置 b</h3><p>给加权和整体加一个偏移。即使输入全是 0，z 也可以不为 0。</p></article>
+      <article class="note"><h3>非线性激活</h3><p>只堆叠仿射层，整体仍可合成一次 Wx + b。ReLU 等非线性函数让网络能表达更复杂的关系。</p></article>
+    </div>
+    <details><summary>ReLU、GELU、SiLU、Sigmoid 和 Softmax 有什么区别？</summary><p>ReLU 计算简单，在负半轴输出 0。Leaky ReLU 给负半轴留一点斜率。GELU 通过 x·Φ(x) 平滑地控制激活，SiLU 是 x·Sigmoid(x)。这两种平滑激活常用于现代网络。Sigmoid 输出单个介于 0 与 1 的值，可表示一个二分类或多标签概率。Softmax 同时处理一组分数，使输出加起来等于 1，适用于互斥类别。</p></details>
+  </section>
+
+  <section id="convolution" class="chapter" aria-labelledby="conv-title">
+    <header class="chapter-head"><span class="chapter-index">02</span><div><h2 id="conv-title">卷积层怎么提取特征？</h2><p>让同一个卷积核在输入上滑动，每到一个位置，就把窗口与卷积核逐格相乘再求和。</p></div></header>
+    <div class="panel">
+      <div class="panel-head"><div><h3>卷积窗口实验</h3><p>拖动输入上的绿色窗口，或点击输出格子，查看对应位置的计算。</p></div></div>
+      <div class="controls">
+        <label class="control">输入图案<select id="conv-pattern"><option value="edge">竖直亮度边缘</option><option value="square">方块</option><option value="texture">棋盘纹理</option></select></label>
+        <label class="control">3 × 3 卷积核<select id="conv-kernel"><option value="edge">竖直边缘</option><option value="horizontal">水平边缘</option><option value="blur">均值模糊</option><option value="sharpen">锐化</option></select></label>
+        <label class="control">步长 S<select id="conv-stride"><option>1</option><option>2</option><option>3</option></select></label>
+        <label class="control">零填充 P<select id="conv-padding"><option>0</option><option>1</option></select></label>
+        <label class="control">膨胀率 D<select id="conv-dilation"><option>1</option><option>2</option></select></label>
+      </div>
+      <div class="matrix-lab">
+        <figure><figcaption class="matrix-title"><strong>输入</strong><span id="conv-in-size"></span></figcaption><div class="matrix dragging" id="conv-input" aria-label="输入像素与卷积窗口"></div></figure>
+        <span class="arrow" aria-hidden="true">∗</span>
+        <figure><figcaption class="matrix-title"><strong>卷积核</strong><span>3 × 3</span></figcaption><div class="matrix" id="conv-weights"></div></figure>
+        <span class="arrow" aria-hidden="true">→</span>
+        <figure><figcaption class="matrix-title"><strong>输出</strong><span id="conv-out-size"></span></figcaption><div class="matrix" id="conv-output" aria-label="选择输出格子"></div></figure>
+      </div>
+      <div class="matrix-navigation" aria-label="逐格移动卷积窗口">
+        <button type="button" class="btn" id="conv-prev">上一格</button>
+        <button type="button" class="btn" id="conv-next">下一格</button>
+      </div>
+      <div class="legend-line"><span class="keydot"></span>绿色格实际参与计算，淡绿边框标出窗口覆盖范围，蓝格是当前输出。</div>
+      <div class="calc">
+        <p class="calc-label" id="conv-location"></p>
+        <div class="formula" id="conv-calc"></div>
+        <p class="muted" id="conv-shape"></p>
+      </div>
+      <div class="callout">深度学习库的 Conv2d 通常直接按图中方向计算，数学上对应互相关。训练时，卷积核的权重由数据学到。这里固定权重，并将偏置设为 0 方便手算。</div>
+    </div>
+    <details><summary>多通道输入、输出通道与参数量</summary><p>一张 RGB 图片有 3 个输入通道。标准卷积的每个滤波器都有 3 张权重平面，分别与各输入通道计算后再相加。每个滤波器生成一个输出通道。</p><p>以 3 个输入通道、16 个输出通道、3 × 3 卷积核为例，权重数为 3 × 16 × 3 × 3 = 432，加上每个输出通道 1 个偏置，共 448 个参数。图像越大，滑动位置越多，参数数量本身保持相同。</p></details>
+  </section>
+
+  <section id="pooling" class="chapter" aria-labelledby="pool-title">
+    <header class="chapter-head"><span class="chapter-index">03</span><div><h2 id="pool-title">池化层保留了什么？</h2><p>对特征图的每个局部窗口取最大值或平均值。池化逐通道处理，可降低空间分辨率。</p></div></header>
+    <div class="panel">
+      <div class="panel-head"><div><h3>同一个窗口，两种汇总方式</h3><p>点击输出格子，比较最大池化与平均池化。</p></div></div>
+      <div class="controls">
+        <label class="control">池化方式<select id="pool-mode"><option value="max">最大池化</option><option value="mean">平均池化</option></select></label>
+        <label class="control">窗口大小 K<select id="pool-kernel"><option value="2">2 × 2</option><option value="3">3 × 3</option><option value="4">4 × 4（全局）</option></select></label>
+        <label class="control">步长 S<select id="pool-stride"><option>2</option><option>1</option><option>3</option></select></label>
+      </div>
+      <div class="matrix-lab pool">
+        <figure><figcaption class="matrix-title"><strong>输入特征图</strong><span>4 × 4</span></figcaption><div class="matrix" id="pool-input"></div></figure>
+        <span class="arrow" aria-hidden="true">→</span>
+        <figure><figcaption class="matrix-title"><strong>池化输出</strong><span id="pool-size"></span></figcaption><div class="matrix" id="pool-output"></div></figure>
+      </div>
+      <div class="calc"><div class="formula" id="pool-calc"></div><p class="muted" id="pool-shape"></p></div>
+      <div class="callout" id="pool-tip"></div>
+    </div>
+    <details><summary>池化怎样把梯度传回去？</summary><p>假设某个输出格收到梯度 8。最大池化把这 8 传给前向时选中的最大值位置。2 × 2 平均池化把梯度均分给四个位置，每个位置得到 2。窗口重叠时，同一输入格收到的梯度要相加。</p><p>固定最大池化和平均池化没有可训练参数。模型也可用步幅大于 1 的卷积来下采样，这种卷积的权重是可训练的。</p></details>
+    <details><summary>全局池化和自适应池化</summary><p>全局平均池化对每个通道的所有空间位置取平均。输入 N × C × H × W 会变成 N × C × 1 × 1，常用来给分类头提供固定长度的向量。自适应池化直接指定输出大小，再按输入大小选择各输出位置的汇总范围。例如将不同大小的特征图统一输出为 2 × 2。</p></details>
+  </section>
+
+
+  <section id="spatial" class="chapter" aria-labelledby="spatial-title">
+    <header class="chapter-head"><span class="chapter-index">04</span><div><h2 id="spatial-title">步长、输出尺寸与感受野</h2><p>步长也叫步幅（Stride）。窗口从一个位置移到下一个位置时，起点移动的格数就是步长。</p></div></header>
+    <div class="cards" style="margin-bottom:12px">
+      <article class="note"><h3>步长 S 决定窗口移多远</h3><p>用 3 格的核扫描 7 格输入，S = 1 时起点是 0、1、2、3、4。S = 2 时起点是 0、2、4，输出从 5 格变成 3 格。</p></article>
+      <article class="note"><h3>膨胀率 D 决定核内间隔</h3><p>3 格的核在 D = 2 时取位置 0、2、4，有效跨度是 5 格，仍有 3 个权重。增大 D 与增大 S 可以同时发生。</p></article>
+      <article class="note"><h3>填充 P 控制边界</h3><p>在窗口滑动前为两侧预留格子。以宽度为例，左填 1、右填 2，会让计算的长度增加 3。特征图的高度与宽度可分别设参。</p></article>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><h3>滑动窗口与输出尺寸计算器</h3><p>每次计算一个轴。2D 卷积或池化分别对高度、宽度计算。</p></div></div>
+      <div class="controls">
+        <label class="control">算子<select id="sp-op"><option value="conv">普通卷积</option><option value="pool">最大池化 · 向下取整</option><option value="transpose">转置卷积</option></select></label>
+      </div>
+      <div class="param-grid">
+        <label class="control"><span class="range-line">输入 I <output for="sp-input" id="sp-input-value"></output></span><input id="sp-input" type="range" min="1" max="32" value="7"></label>
+        <label class="control">核大小 K<select id="sp-kernel"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>7</option></select></label>
+        <label class="control">步长 S<select id="sp-stride"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+        <label class="control">膨胀率 D<select id="sp-dilation"><option>1</option><option>2</option><option>3</option></select></label>
+        <label class="control"><span id="sp-pad-label">左填充 Pₗ</span><select id="sp-before"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+        <label class="control" id="sp-right-control">右填充 Pᵣ<select id="sp-after"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+        <label class="control" id="sp-outpad-control" hidden>输出补偿 OP<select id="sp-outpad" aria-describedby="sp-note"></select></label>
+      </div>
+      <div class="formula math-lines space-result" id="sp-calc" aria-live="polite"></div>
+      <p class="status space-status" id="sp-status" role="status"></p>
+      <p class="legend-line" id="sp-note"></p>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <div class="panel-head"><div><h3>三层感受野实验</h3><p>改某一层的步长，再选一个最后输出位置，查看它能读到原始输入里的哪些位置。</p></div></div>
+      <label class="control" style="display:inline-grid">网络预设<select id="rf-preset"><option value="mixed">3 卷积 → 2 下采样 → 3 卷积</option><option value="dense">三层 3 × 3，步长均为 1</option><option value="dilated">空洞采样，观察跳过的格</option><option value="custom">自定义</option></select></label>
+      <div class="layer-set" id="rf-layers"></div>
+      <div class="formula math-lines" id="rf-calc"></div>
+      <div id="rf-inspect">
+        <label class="control" style="margin-top:11px"><span class="range-line">最后一层输出的位置（从 0 开始） <output for="rf-index" id="rf-index-value"></output></span><input id="rf-index" type="range" min="0" max="13" value="6"></label>
+        <div class="rf-map" id="rf-map" role="img"></div>
+        <p class="legend-line" id="rf-explanation"></p>
+      </div>
+      <p class="read-source">逐层计算时，R ← R + (Kₑ − 1) · J，随后 J ← J · S。增加某层步长也会放大后续各层在原输入上的采样间隔。<a href="https://distill.pub/2019/computing-receptive-fields/" target="_blank" rel="noopener noreferrer">感受野推导</a></p>
+    </div>
+    <details><summary>从索引推导步长、填充与向下取整</summary><p>从 0 编号。输出索引 i 的第 k 个采样点对应原输入索引 i·S − Pₗ + k·D。有效核跨度 Kₑ = D·(K−1)+1。最后一个窗口必须在填充后的范围内放下，因此输出长度是 ⌊(I + Pₗ + Pᵣ − Kₑ)/S⌋ + 1。窗口放不下时，这组参数无法生成有效输出。</p><p>上式是普通卷积和常见下取整池化的尺寸规则。PyTorch 的 MaxPool2d 可设置 ceil_mode，让满足起点条件的最后一个窗口跨过右侧边界。最大池化的隐式填充视为负无穷，以免边缘填充值压过真实最大值。平均池化是否把填充值计入分母，取决于算子的设置。<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.MaxPool2d.html" target="_blank" rel="noopener noreferrer">MaxPool2d 文档</a></p></details>
+    <details><summary>Valid、Same 与分辨率减半</summary><p>Valid 通常表示不填充。步长为 1 时，Same 让输出和输入等长。奇数有效核通常可以两侧均匀填充，偶数有效核可能需要非对称填充。部分框架也支持步长大于 1 的 Same，让每轴输出为 ⌈I/S⌉。PyTorch 的 Conv2d 中，字符串 padding='same' 要求步长为 1。<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html" target="_blank" rel="noopener noreferrer">Conv2d 文档</a></p><p>2 × 2 池化、步长 2、无填充，会把 6 × 6 变为 3 × 3，也会把 7 × 7 变为 3 × 3。比较奇数尺寸时，先确认最后一行与最后一列的处理。</p></details>
+    <details><summary>分组卷积、逐通道卷积与 1 × 1 卷积</summary><p>分组数 G 让每个滤波器只连接所在组的输入通道。标准分组下，两侧通道数都须能被 G 整除。权重数是 C_out × (C_in/G) × K_h × K_w，若有偏置再加 C_out。例子 C_in = 16、C_out = 32、K = 3，标准卷积带偏置有 4640 个参数，G = 4 时有 1184 个。</p><p>当 G = C_in 且输出通道是输入通道的整数倍时，可做逐通道卷积。1 × 1 卷积在一个空间位置混合通道。先逐通道做空间卷积，再做 1 × 1 混通道，是深度可分离卷积常见结构。</p></details>
+    <details><summary>下采样、计算量和小目标</summary><p>同一卷积层的步长变大，通常会减少输出网格和乘加次数，权重的形状保持相同。如果卷积向下采样前没有充分保留高频信息，可能出现锯齿、混叠或小物体细节丢失。分割和检测中常保留高分辨率的特征分支，或融合不同尺度的特征。</p><p>例如从 32 × 32 缩到 16 × 16，空间位置从 1024 减到 256。在通道数和核大小相同的条件下，这个卷积计算的空间位置数只剩四分之一。</p></details>
+    <details><summary>转置卷积、插值上采样与 Output Padding</summary><p>转置卷积可理解为把卷积写成矩阵后，用其转置做线性变换。输入较小时它可以产生更大的输出。普通卷积步长大于 1 会让不同输入尺寸得到同一输出尺寸，转置卷积可以通过 output_padding 在可选尺寸中选择。这个参数影响输出形状，不会直接在末端添加一圈零值。<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.ConvTranspose2d.html" target="_blank" rel="noopener noreferrer">ConvTranspose2d 文档</a></p><p>插值上采样可按固定规则放大特征图，再用普通卷积调整特征。转置卷积本身含可学习权重。两者都无法仅凭已经下采样的数据唯一重建原输入。</p></details>
+    <details><summary>步长、学习率、Step 与时间序列滑窗</summary><p>卷积的 Stride 是窗口位置移动量。优化里的学习率 η 是参数更新的比例，例如梯度下降的实际变化是 −η·g。训练日志里的 Step 常指一次优化器更新。处理时间序列时也可为切片设置滑窗步长，例如窗口长 128 点、每次移动 64 点，连续切片就重叠 64 点。切分数据时要避免相关切片进入训练集和测试集两侧。</p></details>
+  </section>
+
+  <section id="training" class="chapter" aria-labelledby="training-title">
+    <header class="chapter-head"><span class="chapter-index">05</span><div><h2 id="training-title">前向传播和反向传播</h2><p>用一个有两个 ReLU 神经元的小网络，逐步算出预测、损失、梯度和新权重。</p></div></header>
+    <div class="panel">
+      <div class="lab-row">
+        <div>
+          <h3>设置一次训练所用的数据</h3>
+          <div class="ranges" style="margin-top:13px">
+            <label class="control"><span class="range-line">输入 x₁ <output for="tx1" id="tx1-value"></output></span><input id="tx1" type="range" min="-2" max="2" step=".1" value="1"></label>
+            <label class="control"><span class="range-line">输入 x₂ <output for="tx2" id="tx2-value"></output></span><input id="tx2" type="range" min="-2" max="2" step=".1" value="2"></label>
+            <label class="control"><span class="range-line">目标 y <output for="ty" id="ty-value"></output></span><input id="ty" type="range" min="-3" max="3" step=".1" value="1"></label>
+            <label class="control"><span class="range-line">学习率 η <output for="tlr" id="tlr-value"></output></span><input id="tlr" type="range" min=".01" max=".5" step=".01" value=".1"></label>
+          </div>
+          <p class="muted">初始权重固定，输出层用线性预测。实验采用半平方误差 L = ½(ŷ − y)²，用来简化求导。</p>
+        </div>
+        <figure>
+          <canvas class="nn-canvas" id="train-network" role="img" aria-label="输入 x1 和 x2 连接到两个 ReLU 神经元，再连接到输出预测"></canvas>
+          <figcaption class="muted" id="train-caption"></figcaption>
+        </figure>
+      </div>
+      <div class="phase-tabs" aria-label="查看训练步骤">
+        <button class="btn" type="button" data-phase="0" aria-pressed="true">前向传播</button>
+        <button class="btn" type="button" data-phase="1" aria-pressed="false">计算损失</button>
+        <button class="btn" type="button" data-phase="2" aria-pressed="false">反向传播</button>
+        <button class="btn" type="button" data-phase="3" aria-pressed="false">更新参数</button>
+      </div>
+      <div class="training-header"><h4 id="phase-heading"></h4><span id="phase-number"></span></div>
+      <div class="phase-body"><p id="phase-description"></p><div class="formula" id="phase-calc"></div><p id="phase-note"></p></div>
+      <div class="actions">
+        <button type="button" class="btn" id="train-next">下一步</button>
+        <button type="button" class="btn primary" id="train-apply">应用一次更新</button>
+        <button type="button" class="btn" id="train-reset">重置权重</button>
+      </div>
+      <p id="train-status" class="status" role="status"></p>
+    </div>
+    <details><summary>反向传播和优化器分别做什么？</summary><p>反向传播使用链式法则求梯度 ∂L/∂w，优化器根据梯度实际修改参数。梯度下降的更新公式是 w ← w − η · ∂L/∂w。Adam 还会追踪梯度和平方梯度的移动平均，为不同参数调整更新步长。</p><p>推理通常只执行前向传播。监督训练还需要目标值来计算损失，再求梯度并更新参数。实际训练会用很多样本多次重复这个过程。</p></details>
+  </section>
+
+  <section id="batch" class="chapter" aria-labelledby="batch-title">
+    <header class="chapter-head"><span class="chapter-index">06</span><div><h2 id="batch-title">Batch Size 改变了什么？</h2><p>Batch Size 是一次参数更新用于计算梯度的样本数。试试无法整除数据量的批大小。</p></div></header>
+    <div class="panel">
+      <div class="panel-head"><div><h3>用 10 个样本训练一轮</h3><p>小模型 ŷ = w · x，学习率固定为 0.1。每批按批内样本的平均梯度更新一次。</p></div></div>
+      <div class="batch-demo">
+        <div>
+          <label class="control"><span class="range-line">Batch Size <output for="batch-size" id="batch-size-value"></output></span><input id="batch-size" type="range" min="1" max="10" value="4"></label>
+          <dl class="stats">
+            <div class="stat"><dt>每轮更新</dt><dd id="batch-steps"></dd></div>
+            <div class="stat"><dt>末批样本数</dt><dd id="batch-tail"></dd></div>
+            <div class="stat"><dt>当前权重 w</dt><dd id="batch-weight"></dd></div>
+          </dl>
+        </div>
+        <div><h4>当前批的更新</h4><div class="formula" id="batch-calc"></div></div>
+      </div>
+      <div class="batch-strip" id="batch-strip" aria-label="按批分组的十个样本"></div>
+      <div class="actions"><button type="button" class="btn primary" id="batch-step">训练当前批</button><button type="button" class="btn" id="batch-shuffle">打乱顺序</button><button type="button" class="btn" id="batch-reset">重新开始</button></div>
+      <p class="status" id="batch-status" role="status"></p>
+    </div>
+    <div class="cards">
+      <article class="note"><h3>Batch / 批</h3><p>一次送入模型的一组样本。例如 Batch Size = 4 时，10 个样本分成 4、4、2，此处保留最后的小批。</p></article>
+      <article class="note"><h3>Step / 更新步</h3><p>优化器更新一次参数。通常处理一批就更新一次。若使用梯度累积，可以处理多个小批后再更新。</p></article>
+      <article class="note"><h3>Epoch / 轮</h3><p>训练集遍历一遍。在此例中，更新次数 = ⌈10 ÷ Batch Size⌉。每轮开始前可重新打乱样本。</p></article>
+    </div>
+    <details><summary>大批和小批有什么取舍？</summary><p>较大的批通常占用更多显存，每轮更新次数更少，平均梯度的波动往往较小。较小的批通常更省显存，更新更频繁，梯度受当前样本的影响更明显。可以用验证集比较效果，同时关注学习率和训练吞吐。</p><p>Batch Size 说的是样本数量。Batch Normalization 是一种归一化层，在训练时使用一小批数据的统计量，通常在推理时使用已累积的统计量。</p></details>
+    <details><summary>梯度累积与有效批大小</summary><p>把显存允许的一小批称为微批。同样的模型参数下，先算多个微批的梯度，累积后再执行一次 optimizer.step。每个微批 8 个样本，积累 4 个微批，单设备的有效批大小是 32。</p><p>微批大小不等时，应按样本数加权。例如微批有 8、8、4 个样本，求平均要给三批的平均梯度分别赋权 8/20、8/20、4/20。如果是按 token 求平均的损失，应按实际参与计算的 token 数加权。BatchNorm 仍会使用微批所在的统计范围。</p></details>
+  </section>
+
+  <section id="building" class="chapter" aria-labelledby="building-title">
+    <header class="chapter-head"><span class="chapter-index">07</span><div><h2 id="building-title">把这些组件装进完整网络</h2><p>以灰度手写数字分类为例，观察一个小型 CNN 各层的输入输出形状。</p></div></header>
+    <div class="panel">
+      <div class="panel-head"><div><h3>从像素到类别分数</h3><p>形状使用 N × C × H × W。N 是当前批里的样本数。</p></div></div>
+      <label class="control"><span class="range-line">批内样本数 N <output for="arch-n" id="arch-n-value"></output></span><input id="arch-n" type="range" min="1" max="64" value="8"></label>
+      <div class="phase-tabs arch-tabs" id="arch-tabs" aria-label="选择卷积网络的一层"></div>
+      <div class="calc"><div class="formula" id="arch-shape"></div><p class="muted" id="arch-description"></p></div>
+    </div>
+    <details><summary>Softmax 与交叉熵</summary><p>分类层给每个类别一个分数，叫 logit。Softmax 将分数转换成总和为 1 的概率。单标签分类的交叉熵为 −log(pᵧ)，pᵧ 是正确类别的预测概率。例如 pᵧ = 0.8 时损失约为 0.223，pᵧ = 0.1 时损失约为 2.303。</p><p>许多框架的交叉熵接口直接接收 logits，并在内部做数值稳定的计算。训练时按所用接口传入正确的输入格式。</p></details>
+    <details><summary>训练集、验证集和测试集</summary><p>用训练集更新模型，用验证集调超参数与选择模型，最后在测试集做独立评估。如果训练损失继续下降、验证损失却开始上升，可能发生了过拟合。数据增强、权重衰减、Dropout 和提前停止是常用办法。</p></details>
+    <details><summary>全连接、CNN 与 Transformer</summary><p>全连接层让每个输出与所有输入相连。CNN 利用局部连接和权重共享处理网格数据。Transformer 使用注意力按当前输入决定不同位置之间的信息权重，常用于文本，也用于图像等数据。</p></details>
+  </section>
+
+
+  <section id="math" class="chapter" aria-labelledby="math-title">
+    <header class="chapter-head"><span class="chapter-index">08</span><div><h2 id="math-title">数学与张量</h2><p>看形状、参数量和梯度，把网络公式读成可以检查的运算。</p></div></header>
+    <div class="panel">
+      <div class="panel-head"><div><h3>算一算全连接层的成本</h3><p>一批输入 X 是 N × D 的矩阵。每个样本经过同一组权重，得到 O 个输出。</p></div></div>
+      <div class="ranges">
+        <label class="control"><span class="range-line">批大小 N <output id="shape-n-value" for="shape-n"></output></span><input type="range" id="shape-n" min="1" max="64" value="8"></label>
+        <label class="control"><span class="range-line">输入维度 D <output id="shape-d-value" for="shape-d"></output></span><input type="range" id="shape-d" min="4" max="128" step="4" value="32"></label>
+        <label class="control"><span class="range-line">输出维度 O <output id="shape-o-value" for="shape-o"></output></span><input type="range" id="shape-o" min="4" max="128" step="4" value="16"></label>
+        <label class="control">每个值的存储格式<select id="shape-bytes"><option value="4">FP32 · 4 字节</option><option value="2">FP16 / BF16 · 2 字节</option></select></label>
+      </div>
+      <div class="formula math-lines" id="shape-calc"></div>
+      <div class="callout">增大批大小只会增加这个层的输出元素数。训练总内存还要计算中间激活、梯度、优化器状态和运行开销。</div>
+    </div>
+    <details><summary>标量、向量、矩阵与张量</summary><p>标量是单个数，向量是一维数组，矩阵有行和列。张量可以有任意个轴，例如图像 N × C × H × W，文本特征 N × T × D。交换轴会改变元素排列的解释，reshape 只在总元素数一致时有效。广播是在可兼容的轴上重复使用值，例如给每条样本加同一个偏置。</p></details>
+    <details><summary>导数、梯度、链式法则和计算图</summary><p>偏导数衡量固定其他变量时，一个参数的微小变化怎样影响损失。把所有偏导排列起来就是梯度。计算图记录每个算子的输入输出。反向时，连续的路径将局部导数相乘，分支汇合处把来自后续各条路径的梯度相加。</p><p>例如 z = x²，L = 3z，则 dL/dx = 3 · 2x。在 x = 2 处梯度是 12。实现新算子时，可以用 [L(x + ε) − L(x − ε)] / (2ε) 检查梯度。比较时避开 ReLU 的折点，并让 ε 小到能近似导数、大到不会被舍入误差淹没。</p></details>
+  </section>
+
+  <section id="objectives" class="chapter" aria-labelledby="objectives-title">
+    <header class="chapter-head"><span class="chapter-index">09</span><div><h2 id="objectives-title">损失、指标与分类阈值</h2><p>训练时用损失指导更新。评估时根据任务选择指标，分类后还要决定如何把分数变成行动。</p></div></header>
+    <div class="panel">
+      <h3>调整阈值，看漏报和误报如何变化</h3>
+      <p class="muted">这里固定 12 个测试样本的预测分数。分数达到阈值就报为正类。每格同时显示真实类别和预测分数。</p>
+      <label class="control" style="margin-top:12px"><span class="range-line">正类阈值 <output for="metric-threshold" id="metric-threshold-value"></output></span><input id="metric-threshold" type="range" min="0" max="1" step=".01" value=".5"></label>
+      <div class="batch-strip" id="metric-samples" aria-label="测试样本的真实类别和预测分数"></div>
+      <div class="pill-line" id="metric-confusion" aria-label="混淆矩阵的四个数量"></div>
+      <dl class="stats">
+        <div class="stat"><dt>Precision / 查准率</dt><dd id="metric-precision"></dd></div>
+        <div class="stat"><dt>Recall / 召回率</dt><dd id="metric-recall"></dd></div>
+        <div class="stat"><dt>F1</dt><dd id="metric-f1"></dd></div>
+      </dl>
+      <div class="formula math-lines" id="metric-calc"></div>
+      <p class="read-source">TP 是正确报警，FP 是误报，FN 是漏报，TN 是正确排除。分母为 0 时此处显示「未定义」。</p>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>按任务选输出、损失和指标</h3>
+      <table class="lesson-table">
+        <thead><tr><th scope="col">任务</th><th scope="col">训练输出与损失</th><th scope="col">可用的评估指标</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">回归</th><td>连续值，MSE 惩罚大误差，MAE 按绝对误差计，Huber 结合二者。</td><td>MAE、RMSE、R²。查看误差的单位和分布。</td></tr>
+          <tr><th scope="row">二分类</th><td>一个 logit，用带 logits 的二元交叉熵，推理时可做 Sigmoid。</td><td>Precision、Recall、F1、PR-AUC，根据误报、漏报成本选阈值。</td></tr>
+          <tr><th scope="row">单标签多分类</th><td>每类一个 logit，交叉熵与整数类别标签配合。</td><td>准确率、宏平均 F1、逐类混淆矩阵。</td></tr>
+          <tr><th scope="row">多标签分类</th><td>每类独立一个 logit 和 Sigmoid，可同时为多个类。</td><td>微平均或宏平均 F1、每类 PR-AUC。</td></tr>
+          <tr><th scope="row">检测 / 分割</th><td>检测预测类别与框，分割预测像素类别，可用交叉熵或 Dice 类损失。</td><td>检测 mAP，分割 IoU 或 Dice，报告评估设置。</td></tr>
+        </tbody>
+      </table>
+      <p class="read-source">使用 PyTorch 的交叉熵接口时，模型输出直接传入 logits。<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html" target="_blank" rel="noopener noreferrer">CrossEntropyLoss 文档</a></p>
+    </div>
+  </section>
+
+  <section id="optimization" class="chapter" aria-labelledby="optimization-title">
+    <header class="chapter-head"><span class="chapter-index">10</span><div><h2 id="optimization-title">优化器与学习率</h2><p>用两参数损失曲面比较普通梯度下降、Momentum 和 Adam。从同一起点走一遍。</p></div></header>
+    <div class="panel">
+      <div class="lab-row">
+        <div>
+          <div class="panel-head"><div><h3>在损失曲面上找最低点</h3><p>目标 L = (a² + 12b²) / 2。沿 b 方向更陡。梯度是 [a, 12b]。</p></div></div>
+          <div class="controls">
+            <label class="control">优化器<select id="opt-method"><option value="sgd">梯度下降</option><option value="momentum">Momentum</option><option value="adam">Adam</option></select></label>
+          </div>
+          <label class="control" style="margin-top:10px"><span class="range-line">学习率 η <output for="opt-rate" id="opt-rate-value"></output></span><input id="opt-rate" type="range" min=".01" max=".3" step=".01" value=".12"></label>
+          <div class="actions"><button class="btn primary" id="opt-step" type="button">走一步</button><button class="btn" id="opt-run" type="button">连续走 20 步</button><button class="btn" id="opt-reset" type="button">回到起点</button></div>
+          <p class="status" id="opt-status" role="status"></p>
+          <div class="formula math-lines" id="opt-calc"></div>
+        </div>
+        <figure><canvas id="optimizer-chart" class="plot wide-plot" role="img" aria-label="损失等高线和优化器参数运动轨迹"></canvas><figcaption class="legend-line">横轴 a，纵轴 b。椭圆上各点损失相同，越靠中心损失越低。</figcaption></figure>
+      </div>
+      <details><summary>三个更新规则与 AdamW</summary><p>普通梯度下降每步做 θ ← θ − ηg。Momentum 用 u ← βu + g 累积方向，再做 θ ← θ − ηu。这里的 β = 0.9。</p><p>Adam 对梯度 g 和 g² 分别做指数移动平均，用偏差修正后的 m̂ 与 v̂ 得到步长 ηm̂ / (√v̂ + ε)。此处 β₁ = 0.9、β₂ = 0.999。AdamW 把权重衰减与自适应梯度更新分开。此实验跑的是固定的全量梯度，真实小批训练还会随批次引入梯度噪声。<a href="https://arxiv.org/abs/1412.6980" target="_blank" rel="noopener noreferrer">Adam 原论文</a></p></details>
+    </div>
+    <details><summary>学习率调度、初始化与梯度裁剪</summary><p>Warmup 从较低的学习率起步，再升至目标值。余弦调度在后期平滑降低学习率。也可以监控验证损失，在停滞时降低学习率。不同训练总步数应结合调度一起比较。</p><p>Xavier 初始化考虑输入输出宽度，He 初始化常用于 ReLU 网络，以控制层间信号的初始尺度。将同一层所有神经元初始化为相同值会让它们收到相同的更新，难以分工。梯度范数过大时可整体缩放到上限，并检查异常输入、精度和学习率。持续的梯度消失还需要检查激活、初始化和网络结构。</p></details>
+    <details><summary>训练中的步长怎样算？</summary><p>普通梯度下降的更新量是 −η·g。举例，学习率 η = 0.1、某个参数的梯度 g = 4，这个参数本次减少 0.4。Adam 会依据梯度历史缩放不同参数的更新，因此 η 相同也可能产生不同的实际位移。调整学习率时应同时观察损失有没有稳定下降。窗口移动的步长请看<a href="#spatial">步长与感受野</a>。</p></details>
+  </section>
+
+  <section id="generalization" class="chapter" aria-labelledby="generalization-title">
+    <header class="chapter-head"><span class="chapter-index">11</span><div><h2 id="generalization-title">归一化、残差与泛化</h2><p>归一化影响训练中的数值尺度。泛化关心模型在没见过的数据上表现如何。</p></div></header>
+    <div class="panel">
+      <div class="panel-head"><div><h3>BatchNorm 和 LayerNorm 沿哪个轴计算？</h3><p>输入是 3 个样本，每个 4 个特征。点选输出里的任意格，看它使用的一组数字。</p></div></div>
+      <label class="control" style="display:inline-grid">归一化方式<select id="norm-mode"><option value="batch">BatchNorm · 按列</option><option value="layer">LayerNorm · 按行</option></select></label>
+      <div class="matrix-lab normalize-lab">
+        <figure><figcaption class="matrix-title"><strong>输入</strong><span>样本 × 特征</span></figcaption><div class="matrix" id="norm-input"></div></figure><span class="arrow" aria-hidden="true">→</span>
+        <figure><figcaption class="matrix-title"><strong>输出</strong><span>3 × 4</span></figcaption><div class="matrix" id="norm-output"></div></figure>
+      </div>
+      <div class="formula math-lines" id="norm-calc"></div>
+      <p class="read-source">这里只展示训练时的标准化，固定缩放 γ = 1、偏移 β = 0。<a href="https://arxiv.org/abs/1502.03167" target="_blank" rel="noopener noreferrer">BatchNorm</a> · <a href="https://arxiv.org/abs/1607.06450" target="_blank" rel="noopener noreferrer">LayerNorm</a></p>
+    </div>
+    <details><summary>推理时的 BatchNorm、LayerNorm、RMSNorm</summary><p>在 N × D 的例子里，BatchNorm 针对每个特征计算跨样本统计量。卷积网络常把空间维也纳入统计。常见配置在推理时使用训练期间累积的统计量，小批量或数据分布变化会影响效果。LayerNorm 在每个样本或 token 的指定特征轴上计算，通常在训练与推理时都使用当前输入的统计量。RMSNorm 用均方根做缩放，省略减均值这一步。</p></details>
+    <details><summary>为什么残差连接更容易训练深层网络？</summary><p>残差块的形式是 y = x + F(x)。梯度对 x 的导数包含一条恒等通路，也包含 F 的导数。它让信号和梯度可以绕过部分变换。相加要求形状一致，宽度或分辨率变化时可以用投影对齐。如需保留两份特征，也可按通道拼接，输出通道数会增加。</p></details>
+    <details><summary>过拟合与欠拟合怎么分辨？</summary><p>训练与验证误差都高，可能是训练不足、容量不足，也可能是数据和任务本身有噪声。训练误差低、验证误差明显更高时，检查过拟合、分布差异和切分方法。先查看训练曲线与典型错误，再选择改动。</p><p>常用正则化有权重衰减、数据增强、提前停止和 Dropout。以丢弃概率 p 的 inverted dropout 为例，训练时随机将一部分激活置零，其余乘 1/(1−p) 以保持期望。推理时关闭丢弃。数据增强必须保持标签含义，例如翻转带方向标记的图片可能需要同时改标签。</p></details>
+    <details><summary>数据泄漏、类别不平衡与分布偏移</summary><p>先拆分训练、验证和测试，再从训练数据估计缩放统计量。来自同一个人、视频或地块的相关样本尽量按组拆分，有时间顺序的任务优先考虑时间切分。少数类可通过分层划分、重采样、类别加权和逐类评估来处理。部署后还应按时段或场景监控错误率，确认上线数据与验证集是否一致。</p></details>
+  </section>
+
+  <section id="attention" class="chapter" aria-labelledby="attention-title">
+    <header class="chapter-head"><span class="chapter-index">12</span><div><h2 id="attention-title">注意力与 Transformer</h2><p>一个 token 通过 Query 与各个 Key 比较，再用得到的权重混合 Value。</p></div></header>
+    <div class="panel">
+      <div class="panel-head"><div><h3>亲手算一行自注意力</h3><p>这里固定 4 个 token 的 Q、K、V，向量维度均为 2。点击矩阵左边的 token，查看它怎样汇总其他位置。</p></div></div>
+      <div class="controls">
+        <label class="control">可见范围<select id="att-mask"><option value="all">双向 · 看所有位置</option><option value="causal">因果掩码 · 只看当前和历史</option></select></label>
+        <label class="control"><span class="range-line">温度 τ <output id="att-temp-value" for="att-temp"></output></span><input id="att-temp" type="range" min=".3" max="2" step=".1" value="1"></label>
+      </div>
+      <div class="attention-lab">
+        <figure><figcaption class="matrix-title"><strong>注意力权重</strong><span>行是 Query</span></figcaption><table id="att-table" class="att-table" aria-label="注意力权重矩阵"></table></figure>
+        <div><h4>当前 token 的计算</h4><div class="formula math-lines" id="att-calc"></div></div>
+      </div>
+      <p class="read-source">被遮住的位置在 Softmax 后权重为 0。标准公式使用 τ = 1，本实验可调温度以观察权重分布变化。<a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer">Transformer 原论文</a></p>
+    </div>
+    <details><summary>从嵌入到一个 Transformer 块</summary><p>分词器先把文本变成 token ID，嵌入表再把每个 ID 映射成向量。位置编码或旋转位置嵌入等方法将位置信息带入计算。自注意力用同一组输入分别投影得到 Q = XW_Q、K = XW_K、V = XW_V。在交叉注意力中，Q 可来自解码端，K 和 V 来自编码端。</p><p>多头注意力用多组可学习投影并行聚合信息，拼接各头输出后再做一次线性投影。前馈子层独立地处理每个位置，注意力负责跨位置交换信息。残差与归一化贯穿各个块。标准稠密注意力要计算 T × T 的分数，长上下文的计算量随 T 二次增长。具体实现可避免把整个注意力矩阵写入显存。</p></details>
+    <details><summary>编码器、解码器与 KV Cache</summary><p>编码器可用双向上下文形成表示，适合分类和表示提取。仅解码器的语言模型常用因果掩码，以历史 token 预测下一个 token。编码器—解码器模型可用交叉注意力处理输入序列，比如从原文生成译文。</p><p>自回归推理时可缓存历史位置的 K 与 V，减少每一步重复投影历史 token 的计算。缓存占用随序列长度增加。训练中已知整条序列时，可用掩码并行计算许多位置的下一 token 损失。</p></details>
+  </section>
+
+  <section id="architectures" class="chapter" aria-labelledby="architectures-title">
+    <header class="chapter-head"><span class="chapter-index">13</span><div><h2 id="architectures-title">模型家族与任务选择</h2><p>按数据结构和输出要求选模型。点击名称，比较信息怎样流动、适合哪类任务。</p></div></header>
+    <div class="panel">
+      <div class="catalog-tabs" id="family-controls" aria-label="选择一种网络架构"></div>
+      <article class="catalog-body" id="family-body">
+        <h3 id="family-title"></h3>
+        <div class="formula catalog-chain" id="family-chain"></div>
+        <p id="family-mechanism"></p>
+        <div class="catalog-specs">
+          <div class="note"><h3>适合做什么</h3><p id="family-use"></p></div>
+          <div class="note"><h3>设计时留意</h3><p id="family-limit"></p></div>
+        </div>
+      </article>
+    </div>
+    <details><summary>图像分类、检测和分割的输出有何区别？</summary><p>分类通常输出整张图的类别。检测输出一组目标框与类别。语义分割为每个像素赋予类别，实例分割还区分同一类中的不同个体。即使共享同一个主干网络，任务头、标签格式和评估也要随任务变化。</p></details>
+    <details><summary>深度可分离卷积、空洞卷积与上采样</summary><p>深度可分离卷积可先按输入通道独立做空间卷积，再用 1 × 1 卷积混合通道，常用于降低计算成本。空洞卷积在核元素之间增加间隔，扩大感受野。分割解码器可用插值后接卷积，或可学习的转置卷积，把特征图放大并恢复细节。</p></details>
+    <p class="read-source">相关架构原论文。<a href="https://arxiv.org/abs/2010.11929" target="_blank" rel="noopener noreferrer">ViT</a> · <a href="https://arxiv.org/abs/1609.02907" target="_blank" rel="noopener noreferrer">GCN</a> · <a href="https://arxiv.org/abs/2312.00752" target="_blank" rel="noopener noreferrer">Mamba</a></p>
+    <a id="model-atlas-entry" class="atlas-entry" href="models.html">打开视觉与大模型时间线，按年份或任务查模型 ↗</a>
+  </section>
+
+  <section id="generative" class="chapter" aria-labelledby="generative-title">
+    <header class="chapter-head"><span class="chapter-index">14</span><div><h2 id="generative-title">生成模型与训练范式</h2><p>同样是学习数据分布，下一 token 预测、重建图像和学习去噪对应不同目标。</p></div></header>
+    <div class="panel">
+      <div class="panel-head"><div><h3>看清扩散的加噪一步</h3><p>拖动噪声比例。右侧每一格是信号和固定噪声的组合。点右图可查看一个像素的实际计算。</p></div></div>
+      <label class="control">噪声比例 1 − ᾱ <output id="diff-noise-value" for="diff-noise"></output><input id="diff-noise" type="range" min="0" max="1" step=".01" value=".4"></label>
+      <div class="matrix-lab normalize-lab">
+        <figure><figcaption class="matrix-title"><strong>原始信号 x₀</strong><span>7 × 7</span></figcaption><div id="diff-input" class="matrix pixel-matrix"></div></figure>
+        <span class="arrow" aria-hidden="true">→</span>
+        <figure><figcaption class="matrix-title"><strong>加噪后 xₜ</strong><span>7 × 7</span></figcaption><div id="diff-output" class="matrix pixel-matrix"></div></figure>
+      </div>
+      <div class="formula math-lines" id="diff-calc"></div>
+      <p class="read-source">像素用灰度表示，计算保留原值。真实扩散模型学习反向去噪并从噪声采样。这里演示前向加噪公式。<a href="https://arxiv.org/abs/2006.11239" target="_blank" rel="noopener noreferrer">DDPM 原论文</a></p>
+    </div>
+    <div class="cards">
+      <article class="note"><h3>自回归模型</h3><p>通过 ∏ p(xₜ | x&lt;ₜ) 分解联合概率。训练通常预测下一个 token，生成时按顺序采样。温度与 Top-p 等规则会改变采样分布。</p></article>
+      <article class="note"><h3>自编码器与 VAE</h3><p>自编码器把输入压缩后重建。VAE 通过近似后验、重建项和 KL 正则学习潜变量分布，可从先验采样再解码。</p></article>
+      <article class="note"><h3>GAN</h3><p>生成器尝试生成逼真的样本，判别器学习区分真实样本和生成样本。常见现象有训练震荡、生成样本多样性不足。</p></article>
+      <article class="note"><h3>扩散与 Flow Matching</h3><p>扩散模型借助加噪过程构建训练目标。Flow Matching 学习连接噪声与数据的连续向量场，生成时沿学习到的方向求解轨迹。<a href="https://arxiv.org/abs/2210.02747" target="_blank" rel="noopener noreferrer">Flow Matching 原论文</a></p></article>
+      <article class="note"><h3>自监督与对比学习</h3><p>从原始数据构造监督信号，例如预测遮住的内容。对比学习可将同一样本的不同增强拉近，并拉开选取的负样本。</p></article>
+      <article class="note"><h3>强化学习</h3><p>策略选择动作，环境返回奖赏。训练关心长期回报。神经网络可以表示策略、价值函数或环境模型，数据也可能随策略改变。</p></article>
+    </div>
+    <details><summary>预训练、微调、迁移学习与 LoRA</summary><p>预训练先在较通用的数据和目标上学习表示。迁移到新任务时，可以冻结主干只训练任务头，也可以继续更新全部参数。LoRA 冻结原权重 W 并训练两个小矩阵，让权重增量具有低秩结构。它可减少训练参数和优化器状态，实际内存还要考虑激活和其他组件。<a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener noreferrer">LoRA 原论文</a></p></details>
+  </section>
+
+  <section id="practice" class="chapter" aria-labelledby="practice-title">
+    <header class="chapter-head"><span class="chapter-index">15</span><div><h2 id="practice-title">工程实践与排错</h2><p>从定义目标、写训练循环到上线评估，知道一步失败时该检查哪里。</p></div></header>
+    <div class="panel">
+      <h3>第一次完整训练怎么走？</h3>
+      <ol class="section-steps">
+        <li><b>1</b><div><strong>先定义要解决的任务</strong><p>记录输入、标签、模型输出形状，以及哪个指标决定方案能否使用。先跑一个简单基线。</p></div></li>
+        <li><b>2</b><div><strong>检查样本与数据切分</strong><p>打开真实样本和标签。先切分，再估计训练集的预处理统计量。固定随机种子并记录数据版本。</p></div></li>
+        <li><b>3</b><div><strong>让模型先拟合少量样本</strong><p>关闭强增强或正则化做调试，验证模型、目标、损失、梯度、参数更新是否接通。</p></div></li>
+        <li><b>4</b><div><strong>在训练集更新，在验证集做选择</strong><p>记录训练与验证曲线、学习率和例错。保存最好的检查点，并在最终测试集评一次。</p></div></li>
+        <li><b>5</b><div><strong>上线后分开测质量和性能</strong><p>确认输入预处理一致。分别量化准确性、吞吐、端到端延迟和内存峰值。部署后监控漂移。</p></div></li>
+      </ol>
+    </div>
+    <details id="pytorch-guide"><summary>可复制的 PyTorch 训练小项目</summary>
+      <p>用随机生成的二维点学习 XOR 分类，体验组合非线性。示例保留独立的验证和测试数据，无需下载数据集。需要已安装 PyTorch 的 Python 环境。</p>
+      <button type="button" class="btn" id="copy-example">复制 Python 示例</button>
+      <p class="status" id="copy-status" role="status"></p>
+      <pre class="code-box"><code id="torch-example">import copy
+import torch
+from torch import nn
+from torch.utils.data import DataLoader, TensorDataset
+
+torch.manual_seed(19)
+x = torch.rand(1200, 2) * 2 - 1
+y = ((x[:, 0] &gt; 0) ^ (x[:, 1] &gt; 0)).long()
+train = DataLoader(TensorDataset(x[:800], y[:800]), batch_size=32, shuffle=True)
+val_x, val_y = x[800:1000], y[800:1000]
+test_x, test_y = x[1000:], y[1000:]
+
+model = nn.Sequential(nn.Linear(2, 24), nn.ReLU(),
+                      nn.Linear(24, 24), nn.ReLU(), nn.Linear(24, 2))
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.AdamW(model.parameters(), lr=0.01)
+best_loss, best_state = float("inf"), None
+
+def evaluate(inputs, targets):
+    model.eval()
+    with torch.no_grad():
+        logits = model(inputs)
+        loss = loss_fn(logits, targets).item()
+        acc = (logits.argmax(dim=1) == targets).float().mean().item()
+    return loss, acc
+
+for epoch in range(20):
+    model.train()
+    for inputs, targets in train:
+        optimizer.zero_grad()
+        loss = loss_fn(model(inputs), targets)
+        loss.backward()
+        optimizer.step()
+    val_loss, val_acc = evaluate(val_x, val_y)
+    if val_loss &lt; best_loss:
+        best_loss = val_loss
+        best_state = copy.deepcopy(model.state_dict())
+    print(f"Epoch {epoch + 1:02d} | val loss {val_loss:.3f} | val acc {val_acc:.1%}")
+
+model.load_state_dict(best_state)
+test_loss, test_acc = evaluate(test_x, test_y)
+print(f"Test loss {test_loss:.3f} | test accuracy {test_acc:.1%}")</code></pre>
+      <p>试把隐藏层和 ReLU 删掉，用单一线性层预测，并比较验证结果。这样可以直接观察线性决策边界在 XOR 任务上的局限。<a href="https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html" target="_blank" rel="noopener noreferrer">PyTorch 优化教程</a></p>
+    </details>
+    <details><summary>排错表</summary>
+      <table class="lesson-table"><thead><tr><th scope="col">现象</th><th scope="col">优先检查</th></tr></thead><tbody>
+        <tr><th scope="row">损失完全不动</th><td>检查标签是否对齐、哪些参数可训练、梯度是否为零、优化器是否拿到了参数。</td></tr>
+        <tr><th scope="row">损失出现 NaN</th><td>先定位哪一批、哪一层首次出现异常，检查输入、学习率、除零或 log(0)、低精度溢出。</td></tr>
+        <tr><th scope="row">验证分数异常高</th><td>检查重复样本、时间穿越、分组泄漏，以及所有特征在真实预测时能否取得。</td></tr>
+        <tr><th scope="row">显存不够</th><td>降低单批大小或序列长度，尝试混合精度和梯度检查点。梯度累积可保留较大的有效批，但 BatchNorm 仍看小批。</td></tr>
+        <tr><th scope="row">训练好，部署差</th><td>确认 eval 模式、类别索引与预处理一致。抽取线上输入比较分布，检查不同群组和时段。</td></tr>
+      </tbody></table>
+    </details>
+    <details><summary>加速、模型压缩和可解释性</summary><p>混合精度结合较低精度计算与较高精度累加，具体效果取决于硬件和算子。数据并行将数据分给不同设备并同步梯度。激活检查点用重复计算换内存。</p><p>量化用更少位数表示权重或激活。剪枝减少部分连接，结构化剪枝更容易在常见硬件上产生实际加速。蒸馏让小模型学习大模型的输出或特征。每种改动都需要重新测精度和目标设备上的速度。</p><p>可解释性可从样本级误差分析做起。显著性图、特征归因和注意力权重可帮助定位行为。因果结论需要进一步的干预和对照验证。</p></details>
+    <details><summary>三个递进实践任务</summary><p><strong>项目 A · XOR</strong>　跑上面的示例。比较单线性层与带非线性的 MLP，画出验证集的错分点。</p><p><strong>项目 B · 手写数字</strong>　按本页的 CNN 形状例子搭网络。记录各层输出与参数量，将它与 MLP 在同一数据划分上比较，并查看哪些数字容易混淆。</p><p><strong>项目 C · 字符预测</strong>　给文本做字符级编码，用因果掩码预测下一字符。在验证集比较交叉熵或困惑度，生成时调采样温度观察输出变化。</p></details>
+    <details><summary>延伸阅读</summary>
+      <ul class="source-list">
+        <li>从线性模型到训练与现代架构的系统教材。<a href="https://d2l.ai/" target="_blank" rel="noopener noreferrer">Dive into Deep Learning</a></li>
+        <li>卷积、自编码器、概率模型与优化的理论教材。<a href="https://www.deeplearningbook.org/" target="_blank" rel="noopener noreferrer">Deep Learning</a></li>
+        <li>用图上的局部邻域设计学习算法。<a href="https://arxiv.org/abs/1609.02907" target="_blank" rel="noopener noreferrer">图卷积网络论文</a></li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="quiz" class="chapter" aria-labelledby="quiz-title">
+    <header class="chapter-head"><span class="chapter-index">16</span><div><h2 id="quiz-title">检验你学会了什么</h2><p>选完后检查答案，每题都有解析。</p></div></header>
+    <form id="quiz-form" class="panel">
+      <div id="quiz-items" class="quiz"></div>
+      <div class="actions"><button class="btn primary" type="submit">检查答案</button><button class="btn" type="reset">重新作答</button></div>
+      <p id="quiz-status" class="status" role="status"></p>
+    </form>
+  </section>
+  <footer><span>神经网络实验室</span><a href="#top">↑ 返回页首</a></footer>
+</main>
+</div>
+<noscript><p style="padding:20px">启用 JavaScript 后可以操作实验。各节正文仍可阅读。</p></noscript>
+<script src="models-data.js"></script>
+<script>
+'use strict';
+
+const byId = id => document.getElementById(id);
+const number = id => Number(byId(id).value);
+const display = (id, text) => { byId(id).textContent = text; };
+const clamp = (x, low, high) => Math.max(low, Math.min(x, high));
+const fmt = (x, precision = 4) => {
+  const value = Number(x.toFixed(precision));
+  return String(value).replace(/^-/,'−');
+};
+const decimals = x => fmt(x, 5);
+const signed = x => x < 0 ? '(' + fmt(x) + ')' : fmt(x);
+const grid = (rows, cols, get) => Array.from({length:rows}, (_, r) => Array.from({length:cols}, (_, c) => get(r,c)));
+const flatten = matrix => matrix.flat();
+const sum = values => values.reduce((total, value) => total + value, 0);
+const avg = values => sum(values) / values.length;
+const relu = x => Math.max(0, x);
+
+function withCanvas(canvas, paint) {
+  const bounds = canvas.getBoundingClientRect();
+  if (bounds.width === 0 || bounds.height === 0) return;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.round(bounds.width * ratio);
+  canvas.height = Math.round(bounds.height * ratio);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(canvas.width / bounds.width, canvas.height / bounds.height);
+  paint(ctx, bounds.width, bounds.height);
+}
+const circle = (ctx,x,y,r) => { ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI); };
+function paintHero() {
+  withCanvas(byId('hero-network'), (ctx,w,h) => {
+    const groups = [3,4,4,2].map((n,i) => Array.from({length:n}, (_,j) => ({
+      x:w*(.09+i*.273), y:h*(.15+(j+(.5+(4-n)*.25))*.175)
+    })));
+    const route = [1,2,1,0];
+    for (let layer=1; layer<groups.length; layer++) {
+      groups[layer-1].forEach((from,i) => groups[layer].forEach((to,j) => {
+        const selected = i===route[layer-1] && j===route[layer];
+        ctx.strokeStyle = selected ? '#cde991' : '#90abfb63';
+        ctx.lineWidth = selected ? 2.7 : 1.05;
+        ctx.beginPath();
+        ctx.moveTo(from.x,from.y);
+        const mid = (from.x+to.x)/2;
+        ctx.bezierCurveTo(mid,from.y,mid,to.y,to.x,to.y);
+        ctx.stroke();
+      }));
+    }
+    groups.forEach((nodes, layer) => nodes.forEach((node, i) => {
+      const selected = i===route[layer];
+      circle(ctx,node.x,node.y,selected ? 10 : 7);
+      ctx.fillStyle = selected ? '#d8eea6' : '#263f88';
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = selected ? '#eef7d3' : '#9cb3ff';
+      ctx.stroke();
+      if (selected) {
+        circle(ctx,node.x,node.y,16);
+        ctx.strokeStyle = '#d9edab67';
+        ctx.stroke();
+      }
+    }));
+    ctx.fillStyle = '#e2e9ff';
+    ctx.font = '12px ui-monospace,monospace';
+    ctx.textAlign = 'center';
+    const foot = h*.95;
+    ['x','h₁','h₂','ŷ'].forEach((text, i) => ctx.fillText(text, groups[i][0].x, foot));
+  });
+}
+
+function bindChanges(ids, update) {
+  for (const id of ids) byId(id).addEventListener('input', update);
+}
+
+const activationFns = {
+  relu: {fn:relu, rule:'max(0, z)', tip:'ReLU 在 z ≤ 0 时输出 0，z > 0 时输出 z。蓝点对应当前输入。'},
+  sigmoid: {fn:z=>1/(1+Math.exp(-z)), rule:'1 / (1 + e⁻ᶻ)', tip:'Sigmoid 的输出介于 0 和 1，可用于二分类的输出层。'},
+  tanh: {fn:Math.tanh, rule:'tanh(z)', tip:'Tanh 的输出介于 −1 和 1，且 tanh(0) = 0。'},
+  identity: {fn:z=>z, rule:'z', tip:'恒等函数直接输出 z，常用于不限制预测值范围的回归输出层。'}
+};
+
+let plottedActivation;
+function paintActivation() {
+  if (!plottedActivation) return;
+  withCanvas(byId('activation-chart'), (ctx,w,h) => {
+    const {z, out, fn, scaleY} = plottedActivation;
+    const x = value => 37+(value+9)/18*(w-57);
+    const y = value => 13+(9-value)/18*(h-33);
+    const yScaled = value => y(value*9/scaleY);
+    ctx.strokeStyle = '#dce4f6';
+    ctx.lineWidth = 1;
+    for (const k of [-8,-4,0,4,8]) {
+      ctx.beginPath(); ctx.moveTo(x(k),13); ctx.lineTo(x(k),h-20); ctx.stroke();
+    }
+    const yTicks = scaleY===9 ? [-8,-4,0,4,8] : [-1,-.5,0,.5,1];
+    for (const k of yTicks) {
+      ctx.beginPath(); ctx.moveTo(37,yScaled(k)); ctx.lineTo(w-20,yScaled(k)); ctx.stroke();
+    }
+    ctx.strokeStyle = '#8594b4';
+    ctx.beginPath();
+    ctx.moveTo(37,yScaled(0)); ctx.lineTo(w-20,yScaled(0));
+    ctx.moveTo(x(0),13); ctx.lineTo(x(0),h-20); ctx.stroke();
+    ctx.save();
+    ctx.beginPath(); ctx.rect(37,13,w-57,h-33); ctx.clip();
+    ctx.strokeStyle = '#2549de';
+    ctx.lineWidth = 2.75;
+    ctx.beginPath();
+    for (let value=-9;value<=9.0001;value+=.045) {
+      if (value === -9) ctx.moveTo(x(value),yScaled(fn(value)));
+      else ctx.lineTo(x(value),yScaled(fn(value)));
+    }
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#475473';
+    ctx.font = '11px ui-monospace,monospace';
+    ctx.textAlign = 'center';
+    for (const k of [-8,-4,0,4,8]) ctx.fillText(fmt(k),x(k),h-5);
+    ctx.fillText('z',w-9,yScaled(0)+4);
+    ctx.fillText('a',x(0)+9,14);
+    ctx.textAlign = 'right';
+    for (const k of yTicks) ctx.fillText(fmt(k),31,yScaled(k)+3);
+    circle(ctx,x(z),yScaled(out),7);
+    ctx.fillStyle = '#2549de'; ctx.fill();
+    ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.stroke();
+  });
+}
+function renderNeuron() {
+  const x = number('nx'), w = number('nw'), b = number('nb');
+  const z = x*w-.5+b;
+  const key = byId('activation').value;
+  const activation = activationFns[key];
+  const out = activation.fn(z);
+  display('nx-value',fmt(x)); display('nw-value',fmt(w)); display('nb-value',fmt(b));
+  display('neuron-calc','z = '+signed(x)+' × '+signed(w)+' + (−1) × 0.5 + '+signed(b)+' = '+fmt(z)+
+    '\na = '+activation.rule+' = '+decimals(out));
+  byId('neuron-calc').style.whiteSpace = 'pre-line';
+  display('activation-tip',activation.tip);
+  plottedActivation = {z,out,fn:activation.fn,scaleY:key==='relu' || key==='identity' ? 9 : 1.2};
+  paintActivation();
+}
+bindChanges(['nx','nw','nb','activation'],renderNeuron);
+
+const patterns = {
+  edge: grid(5,5,(_,c)=>[0,1,6,7,7][c]),
+  square: grid(5,5,(r,c)=>r>0 && r<4 && c>0 && c<4 ? 7 : 0),
+  texture: grid(5,5,(r,c)=>(r+c)%2 ? 6 : 1)
+};
+const kernels = {
+  edge: [[-1,0,1],[-1,0,1],[-1,0,1]],
+  horizontal: [[-1,-1,-1],[0,0,0],[1,1,1]],
+  blur: grid(3,3,()=>1/9),
+  sharpen: [[0,-1,0],[-1,5,-1],[0,-1,0]]
+};
+function effectiveKernel(kernel, dilation) {
+  return (kernel-1)*dilation+1;
+}
+function outputSize(input,kernel,stride,{padStart=0,padEnd=padStart,dilation=1}={}) {
+  return Math.floor((input+padStart+padEnd-effectiveKernel(kernel,dilation))/stride)+1;
+}
+function patchAt(input, size, row, col, dilation = 1) {
+  return grid(size,size,(i,j)=>input[row+i*dilation][col+j*dilation]);
+}
+function convolve(input, kernel, stride, padding, dilation = 1) {
+  const padded = grid(input.length+2*padding,input[0].length+2*padding,
+    (r,c) => input[r-padding]?.[c-padding] ?? 0);
+  const weights = flatten(kernel);
+  const config={padStart:padding,dilation};
+  const output = grid(outputSize(input.length,kernel.length,stride,config),
+    outputSize(input[0].length,kernel[0].length,stride,config), (r,c) => {
+      const region = flatten(patchAt(padded,kernel.length,r*stride,c*stride,dilation));
+      return sum(region.map((value,i)=>value*weights[i]));
+    });
+  return {padded,output};
+}
+function tileColor(value,scale) {
+  const strength = Math.min(1,Math.abs(value)/scale);
+  const lightness = 96-strength*17;
+  return value < 0 ? 'hsl(29 79% '+lightness+'%)' : 'hsl(225 76% '+lightness+'%)';
+}
+function matrix(host, data, options = {}) {
+  const {selected, pick, state, format = x=>fmt(x,2)} = options;
+  const scale = Math.max(1,...flatten(data).map(Math.abs));
+  const focused = host.contains(document.activeElement) ? document.activeElement.dataset.location : null;
+  const cells = document.createDocumentFragment();
+  host.style.setProperty('--cols',data[0].length);
+  data.forEach((row,r) => row.forEach((value,c) => {
+    const cell = document.createElement(pick ? 'button' : 'span');
+    cell.className = 'cell';
+    cell.dataset.r = r;
+    cell.dataset.c = c;
+    cell.dataset.location = r+':'+c;
+    cell.textContent = format(value);
+    cell.style.setProperty('--tile',tileColor(value,scale));
+    const extra = state?.(r,c);
+    if (extra) cell.classList.add(...extra);
+    if (pick) {
+      cell.type = 'button';
+      cell.setAttribute('aria-pressed',String(selected[0]===r && selected[1]===c));
+      cell.setAttribute('aria-label','第 '+(r+1)+' 行第 '+(c+1)+' 列，值 '+cell.textContent);
+      cell.addEventListener('click',()=>pick(r,c));
+    }
+    cells.append(cell);
+  }));
+  host.replaceChildren(cells);
+  if (focused) host.querySelector('[data-location="'+focused+'"]')?.focus({preventScroll:true});
+}
+let convSelection = [0,0];
+const convSize=()=>outputSize(5,3,number('conv-stride'),{
+  padStart:number('conv-padding'),dilation:number('conv-dilation')
+});
+function renderConv() {
+  const input = patterns[byId('conv-pattern').value];
+  const key = byId('conv-kernel').value;
+  const kernel = kernels[key];
+  const stride = number('conv-stride'), padding = number('conv-padding'), dilation=number('conv-dilation');
+  const span=effectiveKernel(3,dilation);
+  const {padded,output} = convolve(input,kernel,stride,padding,dilation);
+  convSelection = convSelection.map((i,axis)=>clamp(i,0,(axis===0 ? output.length : output[0].length)-1));
+  const [top,left] = convSelection.map(i=>i*stride);
+  const region = flatten(patchAt(padded,3,top,left,dilation));
+  const weights = flatten(kernel);
+  const isWindow = (r,c) => r>=top && r<top+span && c>=left && c<left+span;
+  matrix(byId('conv-input'),padded,{state:(r,c)=>{
+    const outside = Math.min(r,c)<padding || Math.max(r,c)>=input.length+padding;
+    const inside=isWindow(r,c);
+    const used=inside && (r-top)%dilation===0 && (c-left)%dilation===0;
+    return [...(outside ? ['pad'] : []), ...(inside ? [used ? 'window' : 'footprint'] : [])];
+  }});
+  matrix(byId('conv-weights'),kernel,{format:key==='blur' ? ()=> '⅑' : fmt});
+  matrix(byId('conv-output'),output,{selected:convSelection,pick:(r,c)=>{ convSelection=[r,c]; renderConv(); }});
+  display('conv-in-size',padding ? '5 × 5 + 边框' : '5 × 5');
+  display('conv-out-size',output.length+' × '+output[0].length);
+  byId('conv-prev').disabled = convSelection[0]===0 && convSelection[1]===0;
+  byId('conv-next').disabled = convSelection[0]===output.length-1 && convSelection[1]===output[0].length-1;
+  display('conv-location','输出第 '+(convSelection[0]+1)+' 行、第 '+(convSelection[1]+1)+' 列 · 当前窗口的 9 项乘积');
+  const terms = region.map((value,i) => fmt(value)+'×'+(key==='blur' ? '(1/9)' : signed(weights[i])));
+  display('conv-calc',terms.join(' + ')+' = '+fmt(output[convSelection[0]][convSelection[1]]));
+  display('conv-shape','有效核跨度 Kₑ = (3 − 1) × '+dilation+' + 1 = '+span+
+    '。每边输出 = ⌊(5 + 2×'+padding+' − '+span+') ÷ '+stride+'⌋ + 1 = '+output.length+'。');
+}
+bindChanges(['conv-pattern','conv-kernel','conv-stride','conv-padding','conv-dilation'],renderConv);
+function moveConv(offset) {
+  const size=convSize();
+  const index=clamp(convSelection[0]*size+convSelection[1]+offset,0,size*size-1);
+  convSelection=[Math.floor(index/size),index%size];
+  renderConv();
+}
+byId('conv-prev').addEventListener('click',()=>moveConv(-1));
+byId('conv-next').addEventListener('click',()=>moveConv(1));
+const convInput = byId('conv-input');
+let dragPointer = null;
+let dragOrigin = [1,1];
+function dragWindow(event) {
+  const cell = document.elementFromPoint(event.clientX,event.clientY)?.closest('.cell');
+  if (!cell || !convInput.contains(cell)) return;
+  const stride = number('conv-stride'), max=convSize()-1;
+  const row = clamp(Math.round((Number(cell.dataset.r)-dragOrigin[0])/stride),0,max);
+  const col = clamp(Math.round((Number(cell.dataset.c)-dragOrigin[1])/stride),0,max);
+  if (row!==convSelection[0] || col!==convSelection[1]) {
+    convSelection = [row,col];
+    renderConv();
+  }
+}
+convInput.addEventListener('pointerdown',event=>{
+  if (event.button!==0 || dragPointer!==null) return;
+  const cell = event.target.closest('.cell');
+  if (!cell) return;
+  const stride = number('conv-stride'), center=number('conv-dilation');
+  dragOrigin = cell.matches('.window,.footprint') ?
+    [Number(cell.dataset.r)-convSelection[0]*stride, Number(cell.dataset.c)-convSelection[1]*stride] : [center,center];
+  dragPointer = event.pointerId;
+  convInput.setPointerCapture(event.pointerId);
+  dragWindow(event);
+});
+convInput.addEventListener('pointermove',event=>{ if (dragPointer===event.pointerId) dragWindow(event); });
+convInput.addEventListener('lostpointercapture',()=>{ dragPointer=null; });
+
+const poolInput = [[1,3,2,4],[5,6,1,0],[0,3,8,1],[4,2,7,5]];
+let poolSelection = [0,0];
+function renderPool() {
+  const stride = number('pool-stride'), kernel=number('pool-kernel');
+  const isMax = byId('pool-mode').value === 'max';
+  const reduce = isMax ? values => Math.max(...values) : avg;
+  const size = outputSize(poolInput.length,kernel,stride);
+  const output = grid(size,size,(r,c)=>reduce(flatten(patchAt(poolInput,kernel,r*stride,c*stride))));
+  poolSelection = poolSelection.map(i=>clamp(i,0,size-1));
+  const [top,left] = poolSelection.map(i=>i*stride);
+  const region = flatten(patchAt(poolInput,kernel,top,left));
+  const result = reduce(region);
+  matrix(byId('pool-input'),poolInput,{state:(r,c)=>{
+    const inside = r>=top && r<top+kernel && c>=left && c<left+kernel;
+    return inside ? (isMax && poolInput[r][c]===result ? ['window','winner'] : ['window']) : [];
+  }});
+  matrix(byId('pool-output'),output,{selected:poolSelection,pick:(r,c)=>{ poolSelection=[r,c]; renderPool(); }});
+  display('pool-size',size+' × '+size);
+  display('pool-calc',(isMax ? 'max('+region.join(', ')+')' : '('+region.join(' + ')+') ÷ '+region.length)+' = '+fmt(result));
+  const overlap=stride<kernel ? '窗口可重叠。' : stride===kernel ? '相邻窗口恰好相接。' : '相邻窗口之间会留出空隙。';
+  display('pool-shape',kernel+' × '+kernel+' 窗口，步长 '+stride+'，输出每边为 ⌊(4 − '+kernel+') ÷ '+stride+'⌋ + 1 = '+size+'。'+
+    (size>1 ? overlap : '当前每个轴只有一个窗口。'));
+  display('pool-tip',isMax ? '最深绿色标出达到最大值的格子。' : '平均池化把 '+region.length+' 格加起来再求平均。');
+}
+bindChanges(['pool-mode','pool-stride','pool-kernel'],renderPool);
+
+
+function transposedSize(input,kernel,stride,padding,dilation,outputPadding) {
+  return (input-1)*stride-2*padding+effectiveKernel(kernel,dilation)+outputPadding;
+}
+function renderSpatial() {
+  const mode=byId('sp-op').value;
+  const transpose=mode==='transpose';
+  const input=number('sp-input'), kernel=number('sp-kernel');
+  const stride=number('sp-stride'), dilation=number('sp-dilation');
+  const before=number('sp-before'), after=number('sp-after');
+  const effective=effectiveKernel(kernel,dilation);
+  const choices=byId('sp-outpad');
+  if(choices.length!==stride) {
+    const prior=Math.min(Math.max(0,Number(choices.value)),stride-1);
+    choices.replaceChildren(...Array.from({length:stride},(_,i)=>new Option(String(i),String(i))));
+    choices.value=String(prior);
+  }
+  display('sp-pad-label',transpose ? '对称填充参数 P' : '左填充 Pₗ');
+  byId('sp-right-control').hidden=transpose;
+  byId('sp-outpad-control').hidden=!transpose;
+  display('sp-input-value',input);
+  const outpad=number('sp-outpad');
+  const result=transpose ? transposedSize(input,kernel,stride,before,dilation,outpad) :
+    outputSize(input,kernel,stride,{padStart:before,padEnd:after,dilation});
+  const valid=result>=1;
+  const lines=['有效核跨度 Kₑ = D × (K − 1) + 1 = '+dilation+' × ('+kernel+' − 1) + 1 = '+effective];
+  if(transpose) {
+    lines.push('O = (I − 1) × S − 2P + Kₑ + OP');
+    lines.push('= ('+input+' − 1) × '+stride+' − 2 × '+before+' + '+effective+' + '+outpad+
+      ' = '+(valid ? result : '无有效输出'));
+    display('sp-note','输出补偿可在本实验中取 0 到 S−1。修改它会改变输出尺寸。');
+  } else {
+    lines.push('O = ⌊(I + Pₗ + Pᵣ − Kₑ) / S⌋ + 1');
+    lines.push('= ⌊('+input+' + '+before+' + '+after+' − '+effective+') / '+stride+'⌋ + 1 = '+
+      (valid ? result : '无有效输出'));
+    if(valid) {
+      const starts=Array.from({length:Math.min(result,8)},(_,i)=>fmt(i*stride-before));
+      if(result>8) starts.push('…',fmt((result-1)*stride-before));
+      const remaining=input+before+after-effective-(result-1)*stride;
+      display('sp-note','窗口起点（原输入坐标，从 0 编号）：'+starts.join('、')+
+        '。最后一个窗口之后，填充后的序列还剩 '+remaining+' 格。负索引落在左侧填充。');
+    } else display('sp-note','输入两侧填充后的总长度为 '+(input+before+after)+'，小于有效核跨度 '+effective+'。');
+  }
+  display('sp-calc',lines.join('\n'));
+  display('sp-status',valid ? '' : '当前参数不会产生有效输出。可以增大输入或调整核大小和填充。');
+}
+bindChanges(['sp-input','sp-op','sp-kernel','sp-stride','sp-before','sp-after','sp-dilation','sp-outpad'],renderSpatial);
+
+const rfPresets={
+  mixed:[[3,1,1,1],[2,2,1,0],[3,1,1,1]],
+  dense:[[3,1,1,1],[3,1,1,1],[3,1,1,1]],
+  dilated:[[3,1,2,2],[3,1,2,2],[3,1,2,2]]
+};
+const rfFields=[
+  ['kernel','核大小 K',[1,2,3,5]],
+  ['stride','步长 S',[1,2,3]],
+  ['dilation','膨胀率 D',[1,2,3]],
+  ['pad','两侧填充 P',[0,1,2]]
+];
+const inputLength=28;
+const rfInputs=[];
+for(let i=0;i<3;i++) {
+  const fieldset=document.createElement('fieldset');
+  const legend=document.createElement('legend');
+  legend.textContent='第 '+(i+1)+' 层';
+  const fields=document.createElement('div'); fields.className='param-grid';
+  const layer={};
+  for(const [key,title,values] of rfFields) {
+    const label=document.createElement('label'); label.className='control'; label.append(title);
+    const select=document.createElement('select');
+    select.replaceChildren(...values.map(value=>new Option(String(value),String(value))));
+    select.setAttribute('aria-label','第 '+(i+1)+' 层 '+title);
+    select.id='rf-'+(i+1)+'-'+key;
+    select.addEventListener('input',()=>{ byId('rf-preset').value='custom'; renderReceptive(); });
+    label.append(select); fields.append(label); layer[key]=select;
+  }
+  rfInputs.push(layer); fieldset.append(legend,fields); byId('rf-layers').append(fieldset);
+}
+function receptiveLayers(input,layers) {
+  let length=input, span=1, jump=1, offset=0;
+  return layers.map(layer=>{
+    const {kernel,stride,dilation,pad}=layer;
+    const effective=effectiveKernel(kernel,dilation);
+    const inputSize=length;
+    span+=(effective-1)*jump;
+    offset+=pad*jump;
+    jump*=stride;
+    length=inputSize>0 ? Math.max(0,outputSize(inputSize,kernel,stride,{padStart:pad,dilation})) : 0;
+    return {...layer,inputSize,length,span,jump,offset};
+  });
+}
+function receptiveInputs(layers,selected) {
+  let positions=new Set([selected]);
+  for(let i=layers.length-1;i>=0;i--) {
+    const {kernel,stride,dilation,pad,inputSize}=layers[i];
+    const upstream=new Set();
+    for(const position of positions) for(let k=0;k<kernel;k++) {
+      const index=position*stride-pad+k*dilation;
+      if(index>=0 && index<inputSize) upstream.add(index);
+    }
+    positions=upstream;
+  }
+  return positions;
+}
+function renderReceptive() {
+  const specification=rfInputs.map(layer=>Object.fromEntries(
+    rfFields.map(([key])=>[key,Number(layer[key].value)])));
+  const layers=receptiveLayers(inputLength,specification);
+  const last=layers.at(-1);
+  const lines=['输入长度 '+inputLength+'　R₀ = 1，J₀ = 1'];
+  for(const [i,layer] of layers.entries()) {
+    lines.push('第 '+(i+1)+' 层　'+layer.inputSize+' → '+(layer.length || '无有效输出')+
+      (layer.length ? '　·　理论跨度 R = '+layer.span+'　·　相邻输出在输入上的间隔 J = '+layer.jump : ''));
+    if(!layer.length) break;
+  }
+  display('rf-calc',lines.join('\n'));
+  const inspect=byId('rf-inspect');
+  inspect.hidden=last.length<1;
+  if (inspect.hidden) return;
+  const slider=byId('rf-index');
+  slider.max=last.length-1;
+  slider.disabled=last.length===1;
+  const selected=number('rf-index');
+  display('rf-index-value',selected+' / '+(last.length-1));
+  const actual=receptiveInputs(layers,selected);
+  const low=selected*last.jump-last.offset, high=low+last.span-1;
+  const host=byId('rf-map');
+  host.style.setProperty('--rf-cols',inputLength);
+  host.replaceChildren(...Array.from({length:inputLength},(_,index)=>{
+    const tile=document.createElement('span');
+    tile.className=actual.has(index) ? 'actual' : index>=low && index<=high ? 'span' : '';
+    tile.title='位置 '+index+(actual.has(index) ? ' · 可参与计算' : '');
+    return tile;
+  }));
+  const all=[...actual].sort((a,b)=>a-b);
+  host.setAttribute('aria-label','原始输入共 '+inputLength+' 格，深色表示可能参与计算的位置 '+all.join('、'));
+  display('rf-explanation','理论区间 ['+fmt(low)+', '+fmt(high)+']。淡绿为区间内的输入位置，深绿为结构上可参与计算的 '+actual.size+
+    ' 格'+(all.length ? '（'+all.join('、')+'）' : '')+'。边界填充与膨胀跳过的位置会使两者不同。');
+}
+function applyReceptivePreset() {
+  const values=rfPresets[byId('rf-preset').value];
+  if(!values) return;
+  values.forEach((layer,i)=>rfFields.forEach(([key],j)=>{rfInputs[i][key].value=layer[j];}));
+  renderReceptive();
+}
+byId('rf-preset').addEventListener('input',applyReceptivePreset);
+byId('rf-index').addEventListener('input',renderReceptive);
+
+const initialModel = () => ({w:[[.5,-.2],[-.3,.4]], b:[.1,-.2], v:[.7,-.4], c:.1});
+let model = initialModel();
+let phase = 0;
+let trainCount = 0;
+const phaseNames = ['前向传播','计算损失','反向传播','更新参数'];
+const nodeSuffix = ['₁','₂'];
+function modelStep(parameters,x,target) {
+  const {w,b,v,c} = parameters;
+  const z = w.map((row,j)=>sum(row.map((weight,i)=>weight*x[i]))+b[j]);
+  const h = z.map(relu);
+  const prediction = sum(v.map((weight,j)=>weight*h[j]))+c;
+  const error = prediction-target;
+  const loss = .5*error**2;
+  const dv = h.map(value=>error*value);
+  const db = z.map((value,j)=>value>0 ? error*v[j] : 0);
+  const dw = db.map(delta=>x.map(value=>delta*value));
+  return {z,h,prediction,error,loss,grad:{w:dw,b:db,v:dv,c:error}};
+}
+function applyGradient(parameters,grad,rate) {
+  const adjusted = (value,derivative)=>value-rate*derivative;
+  return {
+    w:parameters.w.map((row,j)=>row.map((weight,i)=>adjusted(weight,grad.w[j][i]))),
+    b:parameters.b.map((bias,j)=>adjusted(bias,grad.b[j])),
+    v:parameters.v.map((weight,j)=>adjusted(weight,grad.v[j])),
+    c:adjusted(parameters.c,grad.c)
+  };
+}
+function trainInput() {
+  return {x:[number('tx1'),number('tx2')],target:number('ty'),rate:number('tlr')};
+}
+function paintTraining() {
+  const data = trainInput();
+  const result = modelStep(model,data.x,data.target);
+  withCanvas(byId('train-network'),(ctx,w,h)=>{
+    const x = [w*.17,w*.5,w*.83];
+    const upper = h*.34, lower = h*.71;
+    const ys = [[upper,lower],[upper,lower],[(upper+lower)/2]];
+    const backward = phase===2;
+    const radius = w<330 ? 19 : 24;
+    function link(x1,y1,x2,y2,weight,dataGradient,showLabel,offset) {
+      const angle = Math.atan2(y2-y1,x2-x1);
+      const start = {x:x1+radius*Math.cos(angle),y:y1+radius*Math.sin(angle)};
+      const end = {x:x2-radius*Math.cos(angle),y:y2-radius*Math.sin(angle)};
+      ctx.strokeStyle = backward ? (Math.abs(dataGradient)>1e-10 ? '#a64f19' : '#bbc3d3') :
+        (weight>=0 ? '#4566d8' : '#8796ba');
+      ctx.lineWidth = 1.65;
+      ctx.beginPath(); ctx.moveTo(start.x,start.y); ctx.lineTo(end.x,end.y); ctx.stroke();
+      const tip = backward ? start : end;
+      const dir = backward ? angle+Math.PI : angle;
+      ctx.beginPath();
+      ctx.moveTo(tip.x-6*Math.cos(dir-.5),tip.y-6*Math.sin(dir-.5));
+      ctx.lineTo(tip.x,tip.y);
+      ctx.lineTo(tip.x-6*Math.cos(dir+.5),tip.y-6*Math.sin(dir+.5));
+      ctx.stroke();
+      if (showLabel) {
+        ctx.fillStyle = backward ? '#88380b' : '#405386';
+        ctx.textAlign = 'center';
+        ctx.font = '11px ui-monospace,monospace';
+        ctx.fillText(fmt(backward ? dataGradient : weight,3),(x1+x2)/2,(y1+y2)/2+offset);
+      }
+    }
+    model.w.forEach((row,j)=>row.forEach((weight,i)=>{
+      link(x[0],ys[0][i],x[1],ys[1][j],weight,result.grad.w[j][i],i===j,i===0 ? -8 : 15);
+    }));
+    model.v.forEach((weight,j)=>{
+      link(x[1],ys[1][j],x[2],ys[2][0],weight,result.grad.v[j],true,j===0 ? -12 : 18);
+    });
+    const groups = [data.x.map((val,i)=>['x'+nodeSuffix[i],val]),
+      result.h.map((val,i)=>['h'+nodeSuffix[i],val]),[['ŷ',result.prediction]]];
+    groups.forEach((group,col)=>{
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#4a5873';
+      ctx.font = '12px system-ui,sans-serif';
+      ctx.fillText(['输入','ReLU','预测'][col],x[col],18);
+      group.forEach(([name,value],row)=>{
+        const y = ys[col][row];
+        circle(ctx,x[col],y,radius);
+        ctx.fillStyle = backward ? (col===2 ? '#ffddb9' : '#fff3e8') : (col===2 ? '#d7e0ff' : '#fffefe');
+        ctx.fill();
+        ctx.strokeStyle = backward ? '#bc783e' : '#8198e5'; ctx.stroke();
+        ctx.font = '700 12px ui-monospace,monospace';
+        ctx.fillStyle = '#213b89';
+        ctx.fillText(name,x[col],y-3);
+        ctx.font = '10px ui-monospace,monospace';
+        ctx.fillStyle = '#394555';
+        ctx.fillText(fmt(value,2),x[col],y+9,radius*1.72);
+      });
+    });
+  });
+}
+function vector(values) { return '['+values.map(decimals).join(', ')+']'; }
+function renderTraining() {
+  const {x,target,rate} = trainInput();
+  const {z,h,prediction,error,loss,grad} = modelStep(model,x,target);
+  const next = applyGradient(model,grad,rate);
+  display('tx1-value',fmt(x[0])); display('tx2-value',fmt(x[1]));
+  display('ty-value',fmt(target)); display('tlr-value',fmt(rate));
+  display('phase-heading',phaseNames[phase]);
+  display('phase-number',(phase+1)+' / 4');
+  document.querySelectorAll('[data-phase]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(Number(button.dataset.phase)===phase));
+  });
+  display('train-next',phase===3 ? '回到前向' : '下一步');
+  let expression,description,note;
+  const hiddenLines = model.w.map((row,j)=>{
+    const sub = nodeSuffix[j];
+    return 'z'+sub+' = '+signed(row[0])+'×'+signed(x[0])+' + '+signed(row[1])+'×'+signed(x[1])+
+      ' + '+signed(model.b[j])+' = '+decimals(z[j])+'；h'+sub+' = ReLU(z'+sub+') = '+decimals(h[j]);
+  });
+  if (phase===0) {
+    description = '先计算隐藏层，再用隐藏层的输出计算预测。';
+    expression = [...hiddenLines,'ŷ = '+signed(model.v[0])+'×'+fmt(h[0])+' + '+signed(model.v[1])+'×'+fmt(h[1])+
+      ' + '+signed(model.c)+' = '+decimals(prediction)].join('\n');
+    note = '图中部分连线标出当前权重。两个隐藏节点可各自学习不同的特征。';
+  } else if (phase===1) {
+    description = '预测值和目标之间的差就是残差。在本例中，损失取残差平方的一半。';
+    expression = 'e = ŷ − y = '+signed(prediction)+' − '+signed(target)+' = '+decimals(error)+
+      '\nL = ½ · e² = ½ × '+signed(error)+'² = '+decimals(loss);
+    note = '对平方求导会产生一个 2，刚好和 ½ 抵消，所以 ∂L/∂ŷ = e。';
+  } else if (phase===2) {
+    description = '从输出层开始，用链式法则把梯度逐层向前传。橙色连线表示梯度传回的方向。';
+    const hiddenGrads = z.map((value,j)=>{
+      const sub = nodeSuffix[j], gate = value>0 ? 1 : 0;
+      return 'δ'+sub+' = e × v'+sub+' × ReLU′(z'+sub+') = '+signed(error)+' × '+signed(model.v[j])+
+        ' × '+gate+' = '+decimals(grad.b[j]);
+    });
+    expression = ['∂L/∂ŷ = e = '+decimals(error),
+      '∂L/∂v = e × h = '+vector(grad.v)+'；∂L/∂c = '+decimals(grad.c),
+      ...hiddenGrads,
+      '∂L/∂W₁₁ = δ₁ × x₁ = '+signed(grad.b[0])+' × '+signed(x[0])+' = '+decimals(grad.w[0][0]),
+      '∂L/∂W 的两行 = '+vector(grad.w[0])+'、'+vector(grad.w[1]),
+      '∂L/∂b = '+vector(grad.b)].join('\n');
+    note = '每个隐藏神经元的权重梯度是该神经元的 δ 乘各输入 xᵢ，偏置梯度是 δ。这里令 ReLU 在 z = 0 处取导数 0。';
+  } else {
+    description = '把所有参数按梯度下降规则一起更新。下面单独展开输出层的第一个权重。';
+    expression = '参数新值 = 参数旧值 − η × 梯度\nv₁(新) = '+signed(model.v[0])+' − '+fmt(rate)+' × '+
+      signed(grad.v[0])+' = '+decimals(next.v[0])+'\nv(新) = '+vector(next.v)+'；c(新) = '+decimals(next.c);
+    note = '点「应用一次更新」会实际改动整个网络的权重和偏置，并重新计算损失。试着调大学习率观察变化。';
+  }
+  display('phase-description',description); display('phase-calc',expression); display('phase-note',note);
+  display('train-caption','预测 ŷ = '+decimals(prediction)+'　当前损失 L = '+decimals(loss));
+  paintTraining();
+}
+bindChanges(['tx1','tx2','ty','tlr'],()=>{
+  display('train-status','');
+  renderTraining();
+});
+document.querySelectorAll('[data-phase]').forEach(button=>button.addEventListener('click',()=>{
+  phase=Number(button.dataset.phase); renderTraining();
+}));
+byId('train-next').addEventListener('click',()=>{ phase=(phase+1)%4; renderTraining(); });
+byId('train-apply').addEventListener('click',()=>{
+  const {x,target,rate} = trainInput();
+  const before = modelStep(model,x,target);
+  const next = applyGradient(model,before.grad,rate);
+  const after = modelStep(next,x,target);
+  if (!Number.isFinite(after.loss) || [next.c,...next.b,...next.v,...flatten(next.w)].some(p=>Math.abs(p)>1e4)) {
+    display('train-status','继续更新会使参数过大。请降低学习率或重置权重。');
+    return;
+  }
+  model=next; trainCount++; phase=0; renderTraining();
+  display('train-status','第 '+trainCount+' 次更新后，损失 '+decimals(before.loss)+' → '+decimals(after.loss)+'。');
+});
+byId('train-reset').addEventListener('click',()=>{
+  model=initialModel(); trainCount=0; phase=0; renderTraining();
+  display('train-status','已恢复初始权重和偏置。');
+});
+
+const examples = [[1,1.2],[-1,-.7],[.5,.7],[1.5,1.8],[-.5,-.2],[0,.2],[-1.5,-1.8],[.5,.3],[-.8,-1],[1.2,1.3]];
+const batchColors = ['#e8edff','#eaf1d5','#fbe9d5','#efe5fa','#d7eeeb','#fff1bf'];
+let batchOrder = examples.map((_,index)=>index);
+let batchIndex = 0;
+let batchWeight = 0;
+function batchInfo() {
+  const size = number('batch-size');
+  const steps = Math.ceil(examples.length/size);
+  const group = batchOrder.slice(batchIndex*size,(batchIndex+1)*size);
+  const gradients = group.map(index=>{
+    const [x,y] = examples[index];
+    return (batchWeight*x-y)*x;
+  });
+  return {size,steps,group,gradients};
+}
+function renderBatch() {
+  const {size,steps,group,gradients} = batchInfo();
+  display('batch-size-value',size);
+  display('batch-steps',steps+' 次');
+  display('batch-tail',examples.length-(steps-1)*size);
+  display('batch-weight',decimals(batchWeight));
+  byId('batch-step').disabled = group.length===0;
+  byId('batch-step').textContent = group.length===0 ? '本轮已完成' : '训练第 '+(batchIndex+1)+' 批';
+  if (group.length) {
+    display('batch-calc','gᵢ = (w·xᵢ − yᵢ)·xᵢ\n'+
+      'ḡ = ('+gradients.map(signed).join(' + ')+') ÷ '+group.length+' = '+decimals(avg(gradients))+
+      '\nw(新) = '+signed(batchWeight)+' − 0.1 × '+signed(avg(gradients))+' = '+decimals(batchWeight-.1*avg(gradients)));
+  } else display('batch-calc','本轮 '+steps+' 个批次已处理。\n最终权重 w = '+decimals(batchWeight));
+  byId('batch-calc').style.whiteSpace = 'pre-line';
+  const tiles = document.createDocumentFragment();
+  batchOrder.forEach((index,position)=>{
+    const bucket = Math.floor(position/size);
+    const tile = document.createElement('div');
+    tile.className = 'sample'+(bucket===batchIndex ? ' current' : bucket<batchIndex ? ' visited' : '');
+    tile.style.setProperty('--tile',batchColors[bucket%batchColors.length]);
+    const [x,y] = examples[index];
+    const title = '样本 '+(index+1)+'，第 '+(bucket+1)+' 批，x='+fmt(x)+'，y='+fmt(y);
+    tile.title=title; tile.setAttribute('aria-label',title);
+    tile.append(String(index+1).padStart(2,'0'));
+    const small=document.createElement('small');
+    small.textContent='批 '+(bucket+1); tile.append(small); tiles.append(tile);
+  });
+  byId('batch-strip').replaceChildren(tiles);
+}
+byId('batch-step').addEventListener('click',()=>{
+  const {steps,group,gradients}=batchInfo();
+  if (!group.length) return;
+  batchWeight-=.1*avg(gradients);
+  batchIndex++;
+  renderBatch();
+  display('batch-status','已用 '+group.length+' 个样本完成第 '+batchIndex+' / '+steps+' 次更新。');
+});
+function resetBatch(message) {
+  batchWeight=0; batchIndex=0; renderBatch(); display('batch-status',message);
+}
+byId('batch-size').addEventListener('input',()=>resetBatch('已按新的批大小重新分组，权重回到初始值。'));
+byId('batch-reset').addEventListener('click',()=>{
+  batchOrder = examples.map((_,i)=>i);
+  resetBatch('已恢复初始顺序和权重。');
+});
+byId('batch-shuffle').addEventListener('click',()=>{
+  for (let i=batchOrder.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [batchOrder[i],batchOrder[j]]=[batchOrder[j],batchOrder[i]];
+  }
+  resetBatch('已打乱样本顺序，权重回到初始值。');
+});
+
+const architecture = [
+  {name:'输入',shapes:[1,28,28],desc:'每个样本是一张 28 × 28 的灰度图，包含 1 个通道。'},
+  {name:'卷积',shapes:[8,28,28],desc:'8 个 3 × 3 滤波器，步幅 1、零填充 1，保持宽高。参数量为 (1 × 3 × 3 + 1) × 8 = 80。'},
+  {name:'ReLU',shapes:[8,28,28],desc:'每个位置独立做 max(0, z)。特征图的形状和数量保持相同。'},
+  {name:'池化',shapes:[8,14,14],desc:'2 × 2 最大池化，步幅 2。两个空间维度各减半，保留 8 个通道。'},
+  {name:'展平',shapes:[1568],desc:'把每个样本的 8 × 14 × 14 个值展开为一维向量，批次维不变。'},
+  {name:'全连接',shapes:[10],desc:'把 1568 维输入转换成 10 个类别的 logits，对应数字 0 到 9。参数量为 1568 × 10 + 10 = 15,690。'}
+];
+let archIndex=0;
+function renderArchitecture() {
+  const size=number('arch-n');
+  display('arch-n-value',size);
+  const layer=architecture[archIndex];
+  const shape = entry => [size,...entry.shapes].join(' × ');
+  const incoming = archIndex===0 ? '' : shape(architecture[archIndex-1])+' → ';
+  display('arch-shape',layer.name+'   '+incoming+shape(layer));
+  display('arch-description',layer.desc);
+  for (const [i,button] of Array.from(byId('arch-tabs').children).entries()) {
+    button.setAttribute('aria-pressed',String(archIndex===i));
+  }
+}
+architecture.forEach((layer,i)=>{
+  const button=document.createElement('button');
+  button.className='btn';
+  button.type='button';
+  button.textContent=layer.name;
+  button.addEventListener('click',()=>{ archIndex=i; renderArchitecture(); });
+  byId('arch-tabs').append(button);
+});
+bindChanges(['arch-n'],renderArchitecture);
+
+
+const countText = value => value.toLocaleString('zh-CN');
+
+function renderShapes() {
+  const n = number('shape-n'), d = number('shape-d'), o = number('shape-o');
+  const bytes = number('shape-bytes');
+  const parameters = (d+1)*o;
+  const bytesToText = amount => fmt(amount/1024,2)+' KiB';
+  for (const [id,value] of [['shape-n',n],['shape-d',d],['shape-o',o]]) display(id+'-value',value);
+  display('shape-calc',
+    '('+n+' × '+d+') · ('+d+' × '+o+') + 偏置 ⇒ '+n+' × '+o+
+    '\n参数量 = '+d+' × '+o+' + '+o+' = '+countText(parameters)+' · '+bytesToText(parameters*bytes)+
+    '\n乘加次数约为 N × D × O = '+countText(n*d*o)+
+    '\n输出有 '+countText(n*o)+' 个值 · '+bytesToText(n*o*bytes));
+}
+bindChanges(['shape-n','shape-d','shape-o','shape-bytes'],renderShapes);
+
+const metricData = [[.96,1],[.91,1],[.84,0],[.78,1],[.72,1],[.61,0],
+  [.54,1],[.47,0],[.42,1],[.32,0],[.24,0],[.13,0]];
+function metricsAt(threshold) {
+  const counts={tp:0,fp:0,fn:0,tn:0};
+  metricData.forEach(([score,truth])=>{
+    const claim=score>=threshold;
+    if (truth) counts[claim ? 'tp' : 'fn']++;
+    else counts[claim ? 'fp' : 'tn']++;
+  });
+  const {tp,fp,fn,tn}=counts;
+  return {...counts,precision:tp+fp ? tp/(tp+fp) : null,recall:tp+fn ? tp/(tp+fn) : null,
+    f1:2*tp+fp+fn ? 2*tp/(2*tp+fp+fn) : null,accuracy:(tp+tn)/metricData.length};
+}
+function renderMetrics() {
+  const threshold=number('metric-threshold');
+  const {tp,fp,fn,tn,f1,precision,recall,accuracy}=metricsAt(threshold);
+  display('metric-threshold-value',threshold.toFixed(2));
+  const tiles=metricData.map(([score,truth])=>{
+    const predicted=score>=threshold;
+    const tile=document.createElement('div');
+    tile.className='sample'+(predicted ? ' current' : '');
+    tile.style.setProperty('--tile',truth ? '#e8f0cb' : '#eef0f2');
+    tile.append(score.toFixed(2));
+    const label=document.createElement('small');
+    label.textContent=(truth ? '真阳' : '真阴')+' · '+(predicted ? '报阳' : '报阴');
+    tile.append(label);
+    return tile;
+  });
+  byId('metric-samples').replaceChildren(...tiles);
+  const badges=[['TP',tp],['FP',fp],['FN',fn],['TN',tn]].map(([label,count])=>{
+    const badge=document.createElement('span'); badge.textContent=label+' '+count; return badge;
+  });
+  byId('metric-confusion').replaceChildren(...badges);
+  const scoreText=value=>value===null ? '未定义' : fmt(value*100,1)+'%';
+  display('metric-precision',scoreText(precision)); display('metric-recall',scoreText(recall)); display('metric-f1',scoreText(f1));
+  display('metric-calc','Precision = '+tp+' ÷ ('+tp+' + '+fp+')   Recall = '+tp+' ÷ ('+tp+' + '+fn+')'+
+    '\nF1 = 2 × TP ÷ (2 × TP + FP + FN)   Accuracy = '+scoreText(accuracy));
+}
+bindChanges(['metric-threshold'],renderMetrics);
+
+const optimizerStart=[1.8,1.1];
+const optimizerLoss=([a,b])=>(a**2+12*b**2)/2;
+const optimizerGradient=([a,b])=>[a,12*b];
+const optimizerDefaults=()=>({point:[...optimizerStart],trace:[[...optimizerStart]],
+  m:[0,0],v:[0,0],steps:0,limited:false});
+let optimizer=optimizerDefaults();
+function optimizerUpdate(state,method,rate) {
+  const grad=optimizerGradient(state.point);
+  const steps=state.steps+1;
+  let m=state.m,v=state.v,delta=grad;
+  if(method==='momentum') {
+    m=grad.map((g,i)=>.9*m[i]+g);
+    delta=m;
+  } else if(method==='adam') {
+    m=grad.map((g,i)=>.9*m[i]+.1*g);
+    v=grad.map((g,i)=>.999*v[i]+.001*g*g);
+    delta=m.map((value,i)=>
+      (value/(1-.9**steps))/(Math.sqrt(v[i]/(1-.999**steps))+1e-8));
+  }
+  const point=state.point.map((value,i)=>value-rate*delta[i]);
+  if(point.some(value=>!Number.isFinite(value) || Math.abs(value)>30)) return {...state,limited:true};
+  return {point,trace:[...state.trace.slice(-79),point],m,v,steps,limited:false};
+}
+function paintOptimizer() {
+  withCanvas(byId('optimizer-chart'),(ctx,w,h)=>{
+    const margin=25;
+    const pts=optimizer.trace;
+    const aRange=Math.max(2.5,...pts.map(point=>Math.abs(point[0])+.35));
+    const bRange=Math.max(1.65,...pts.map(point=>Math.abs(point[1])+.25));
+    const x=a=>w/2+a*(w/2-margin)/aRange;
+    const y=b=>h/2-b*(h/2-margin)/bRange;
+    ctx.save(); ctx.beginPath(); ctx.rect(12,8,w-24,h-16); ctx.clip();
+    ctx.strokeStyle='#c6d1ee'; ctx.lineWidth=1;
+    for(const l of [.15,.4,1,2,4,8,16,40,100,240]) {
+      if (l>4*(aRange*aRange+12*bRange*bRange)) break;
+      ctx.beginPath(); ctx.ellipse(x(0),y(0),x(Math.sqrt(2*l))-x(0),y(0)-y(Math.sqrt(l/6)),0,0,Math.PI*2); ctx.stroke();
+    }
+    ctx.strokeStyle='#a2b0d5';
+    ctx.beginPath(); ctx.moveTo(12,y(0)); ctx.lineTo(w-12,y(0)); ctx.moveTo(x(0),8); ctx.lineTo(x(0),h-8); ctx.stroke();
+    ctx.strokeStyle='#2549de'; ctx.lineWidth=2.4; ctx.beginPath();
+    pts.forEach(([a,b],i)=>i===0 ? ctx.moveTo(x(a),y(b)) : ctx.lineTo(x(a),y(b)));
+    ctx.stroke();
+    ctx.restore();
+    ctx.font='12px ui-monospace,monospace'; ctx.fillStyle='#465878';
+    ctx.fillText('a',w-14,y(0)+13); ctx.fillText('b',x(0)+7,14);
+    const [a,b]=optimizer.point;
+    circle(ctx,x(a),y(b),6); ctx.fillStyle='#2549de'; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+  });
+}
+function renderOptimizer() {
+  const [a,b]=optimizer.point;
+  const [ga,gb]=optimizerGradient(optimizer.point);
+  display('opt-rate-value',number('opt-rate').toFixed(2));
+  display('opt-calc','步数 '+optimizer.steps+' · 当前损失 '+decimals(optimizerLoss(optimizer.point))+
+    '\n[a, b] = ['+decimals(a)+', '+decimals(b)+']   ∇L = ['+decimals(ga)+', '+decimals(gb)+']');
+  const method=byId('opt-method').value;
+  const note=optimizer.limited ? '轨迹已冲出绘图范围。降低学习率或重置，重新比较。' :
+    method==='sgd' && number('opt-rate')>=1/6 ? '在这个曲面上，该学习率会让 b 方向的梯度下降振荡且不衰减。' : '';
+  display('opt-status',note);
+  byId('opt-run').disabled=optimizer.limited;
+  byId('opt-step').disabled=optimizer.limited;
+  paintOptimizer();
+}
+function runOptimizer(count) {
+  const method=byId('opt-method').value, rate=number('opt-rate');
+  for(let i=0;i<count && !optimizer.limited;i++) optimizer=optimizerUpdate(optimizer,method,rate);
+  renderOptimizer();
+}
+function resetOptimizer() { optimizer=optimizerDefaults(); renderOptimizer(); }
+byId('opt-step').addEventListener('click',()=>runOptimizer(1));
+byId('opt-run').addEventListener('click',()=>runOptimizer(20));
+byId('opt-reset').addEventListener('click',resetOptimizer);
+bindChanges(['opt-method','opt-rate'],resetOptimizer);
+
+const normInput=[[1,5,2,8],[3,4,0,7],[2,9,6,3]];
+let normSelected=[0,1];
+function normResult(input,r,c,mode) {
+  const group=mode==='batch' ? input.map(row=>row[c]) : input[r];
+  const mean=avg(group);
+  const variance=avg(group.map(x=>(x-mean)**2));
+  return {group,mean,variance,value:(input[r][c]-mean)/Math.sqrt(variance+1e-5)};
+}
+function renderNorm() {
+  const mode=byId('norm-mode').value;
+  const [row,col]=normSelected;
+  const {group,mean,variance,value}=normResult(normInput,row,col,mode);
+  const output=grid(normInput.length,normInput[0].length,(r,c)=>normResult(normInput,r,c,mode).value);
+  matrix(byId('norm-input'),normInput,{state:(r,c)=>(mode==='batch' ? c===col : r===row) ? ['window'] : []});
+  matrix(byId('norm-output'),output,{selected:normSelected,pick:(r,c)=>{ normSelected=[r,c]; renderNorm(); }});
+  display('norm-calc',(mode==='batch' ? '特征 '+(col+1) : '样本 '+(row+1))+' 使用 ['+group.join(', ')+']'+
+    '\nμ = '+decimals(mean)+'   σ² = '+decimals(variance)+
+    '\n('+fmt(normInput[row][col])+' − '+decimals(mean)+') ÷ √('+decimals(variance)+' + 0.00001) ≈ '+decimals(value));
+}
+bindChanges(['norm-mode'],renderNorm);
+
+const tokens=['今天','想','学习','网络'];
+const queryVectors=[[1,0],[.7,1],[.1,1.8],[1.4,.8]];
+const keyVectors=[[1.7,-.2],[.2,1.1],[.4,1.5],[1,.4]];
+const valueVectors=[[1,-.3],[.1,1],[-.7,.8],[1.4,1.3]];
+const dot=(a,b)=>sum(a.map((v,i)=>v*b[i]));
+function attentionRow(index,causal,temperature) {
+  const logits=keyVectors.map((key,j)=>causal && j>index ? -Infinity :
+    dot(queryVectors[index],key)/(Math.sqrt(queryVectors[index].length)*temperature));
+  const top=Math.max(...logits);
+  const exponentials=logits.map(value=>Math.exp(value-top));
+  const denominator=sum(exponentials);
+  const weights=exponentials.map(value=>value/denominator);
+  const output=valueVectors[0].map((_,i)=>sum(valueVectors.map((value,j)=>value[i]*weights[j])));
+  return {logits,weights,output};
+}
+let attIndex=2;
+function renderAttention() {
+  const causal=byId('att-mask').value==='causal', temp=number('att-temp');
+  const host=byId('att-table');
+  display('att-temp-value',temp.toFixed(1));
+  const focused=host.contains(document.activeElement) ? document.activeElement.dataset.row : null;
+  const header=document.createElement('thead').insertRow();
+  const heading=document.createElement('th'); heading.textContent='Q / K'; header.append(heading);
+  tokens.forEach(token=>{
+    const cell=document.createElement('th'); cell.scope='col'; cell.textContent=token; header.append(cell);
+  });
+  const body=document.createElement('tbody');
+  tokens.forEach((token,i)=>{
+    const row=body.insertRow();
+    row.classList.toggle('active',attIndex===i);
+    const label=document.createElement('th'); label.scope='row';
+    const button=document.createElement('button'); button.type='button'; button.className='btn';
+    button.dataset.row=i;
+    button.setAttribute('aria-pressed',String(i===attIndex)); button.textContent=token;
+    button.addEventListener('click',()=>{ attIndex=i; renderAttention(); });
+    label.append(button); row.append(label);
+    const result=attentionRow(i,causal,temp);
+    result.weights.forEach((weight,j)=>{
+      const cell=row.insertCell();
+      const masked=!Number.isFinite(result.logits[j]);
+      cell.textContent=masked ? '—' : weight.toFixed(2);
+      cell.style.setProperty('--tile',tileColor(weight,.82));
+      if(masked) {
+        cell.classList.add('masked');
+        cell.setAttribute('aria-label','被掩蔽，权重为 0');
+      }
+    });
+  });
+  host.replaceChildren(header.parentNode,body);
+  if(focused!==null) host.querySelector('[data-row="'+focused+'"]')?.focus({preventScroll:true});
+  const {logits,weights,output}=attentionRow(attIndex,causal,temp);
+  const firstKey=keyVectors[0];
+  const q=queryVectors[attIndex];
+  const logitsText=logits.map(value=>Number.isFinite(value) ? fmt(value,3) : '−∞').join(', ');
+  const values=valueVectors.map(vector).join('　');
+  display('att-calc','Q「'+tokens[attIndex]+'」= '+vector(q)+'\n'+
+    '与首个 K '+vector(firstKey)+' 点积 = '+fmt(dot(q,firstKey))+'\n'+
+    '各分数（除以 √2 · τ）= ['+logitsText+']\n'+
+    'Softmax 权重 = ['+weights.map(value=>fmt(value,3)).join(', ')+']\n'+
+    '四个 V = '+values+'\n'+
+    'Σ 权重 × V = '+vector(output));
+}
+bindChanges(['att-mask','att-temp'],renderAttention);
+
+const families=[
+  {name:'MLP',title:'多层感知机（MLP）',chain:'向量 → 全连接 → 非线性 → 全连接 → 输出',
+    mechanism:'全连接层让每个输出看到全部输入。多层结构配合非线性，可学习特征之间的组合。感知机或单层线性分类器的决策边界是超平面，不能直接分开 XOR 的两类。',
+    use:'结构化数据、小型分类或回归，其他网络的输出头。',limit:'直接展平图像会丢失结构先验，相比标准小卷积常需要更多参数。表格任务也值得比较树模型等基线。'},
+  {name:'CNN',title:'卷积神经网络（CNN）',chain:'图像 → 卷积 + 激活 → 下采样 → 特征图 → 任务头',
+    mechanism:'局部卷积利用相邻像素，权重共享让同一种特征检测在各位置重复使用。随着层数增多、下采样或空洞卷积，特征可能看到更大的感受野。',
+    use:'图像、视频帧、二维传感器阵列，也可用于一维信号。',limit:'步幅、边界填充和池化会改变位置响应。像素级输出需要关注分辨率和细节。'},
+  {name:'ResNet',title:'残差网络（ResNet）',chain:'x → [卷积块 F(x)] + [跳连 x] → 下一块',
+    mechanism:'核心是残差连接 y = F(x) + x。堆叠的模块能直接沿跳连传递信息。形状不同时常用 1 × 1 投影。',
+    use:'较深的图像网络，以及各种任务的通用特征主干。',limit:'相加两端需要相容的形状。层数增加仍会增加算力和内存需求。'},
+  {name:'U-Net',title:'U-Net 编码器与解码器',chain:'编码器降采样 → 瓶颈 → 解码器升采样 + 同尺度跳连 → 输出图',
+    mechanism:'编码器逐渐提取语义，解码器恢复分辨率。经典 U-Net 将编码器同尺度的特征与解码端特征拼接，帮助保留空间细节。',
+    use:'语义分割、图像复原，也可作扩散模型中的去噪网络。',limit:'需处理上采样的对齐问题。小目标、边缘和不平衡像素类值得单独评估。'},
+  {name:'RNN',title:'循环神经网络（RNN）',chain:'当前输入 xₜ + 上一状态 hₜ₋₁ → 新状态 hₜ → 输出',
+    mechanism:'同一组参数在时间轴上重复使用。训练时把网络按时间展开，再通过时间反向传播（BPTT）。实际可截断反向的时间范围。',
+    use:'流式信号、时间序列和小型序列建模。',limit:'时间步依赖使训练较难并行。连续相乘的梯度可能消失或爆炸。'},
+  {name:'LSTM / GRU',title:'门控循环网络（LSTM 与 GRU）',chain:'输入与历史状态 → 门控 → 选择保留、写入或读取的信息',
+    mechanism:'LSTM 用遗忘、输入和输出门控制独立的细胞状态。GRU 用更新门和重置门调节隐藏状态。门控让网络更容易保留跨许多时间步的信息。',
+    use:'中小规模序列、时间预测、按步处理的数据。',limit:'长历史效果依然取决于数据和结构。别忘了检查序列填充掩码与状态重置。'},
+  {name:'Transformer',title:'Transformer',chain:'token 嵌入与位置 → 注意力 + 前馈 + 残差归一化 → 任务头',
+    mechanism:'注意力按输入内容为位置间连接分配权重。前馈网络逐位置计算。编码器、仅解码器和编码器—解码器对应不同的上下文使用方式。',
+    use:'语言模型、序列到序列、跨模态任务。',limit:'标准稠密注意力的分数矩阵随长度二次增长。推理还需考虑 KV 缓存与生成延迟。'},
+  {name:'ViT',title:'视觉 Transformer（ViT）',chain:'图像切 Patch → 线性嵌入 + 位置 → Transformer → 分类头',
+    mechanism:'把每个图像块映射成一个 token，用注意力跨空间位置交互。图像分类可聚合所有 token，也可使用专门的分类 token。',
+    use:'图像识别、视觉主干、图文多模态模型。',limit:'Patch 大小影响 token 数和空间细节。模型表现与预训练数据、图像尺寸和计算预算相关。'},
+  {name:'GNN',title:'图神经网络（GNN）',chain:'节点和边 → 收集邻居消息 → 聚合 → 更新节点状态 → 任务头',
+    mechanism:'许多 GNN 用共享函数从邻居计算消息，再用求和、平均或注意力等方式聚合。堆叠多层可纳入多跳邻居。节点表示还可以经读出函数变成整图表示。',
+    use:'分子、社交关系、推荐和知识图谱等关系数据。',limit:'注意图的方向、边类型、采样与数据拆分。许多层聚合可能使节点表示越来越相似。'},
+  {name:'MoE',title:'混合专家（Mixture of Experts）',chain:'输入 token → 路由器选专家 → 专家并行计算 → 加权合并',
+    mechanism:'稀疏 MoE 可让每个 token 只激活少数专家，在增加总参数时控制每个 token 的计算。常用负载均衡目标提高专家利用率。',
+    use:'有多设备和大量训练数据的大模型，扩展模型容量。',limit:'总权重仍要存储。路由不均、设备通信与批量大小可影响实际速度。'},
+  {name:'SSM',title:'状态空间序列模型（SSM）',chain:'当前输入 → 状态更新 → 读出 → 下一时间步',
+    mechanism:'通过一组状态变量传播上下文。现代架构可用适合并行训练的扫描运算。选择性状态空间模型允许部分状态更新参数随输入改变。',
+    use:'长序列、流式处理，或与注意力层混合使用。',limit:'关注长期信息检索、精度和硬件上的实际效率。算法复杂度只是比较的一方面。'}
+];
+let familyIndex=0;
+function renderFamily() {
+  const entry=families[familyIndex];
+  display('family-title',entry.title); display('family-chain',entry.chain);
+  display('family-mechanism',entry.mechanism); display('family-use',entry.use);
+  display('family-limit',entry.limit);
+  Array.from(byId('family-controls').children).forEach((button,i)=>{
+    button.setAttribute('aria-pressed',String(familyIndex===i));
+  });
+}
+families.forEach((entry,i)=>{
+  const button=document.createElement('button');
+  button.className='btn'; button.type='button'; button.textContent=entry.name;
+  button.addEventListener('click',()=>{familyIndex=i;renderFamily();});
+  byId('family-controls').append(button);
+});
+
+const signalPixels=[
+  [0,0,1,1,1,0,0],[0,1,1,0,1,1,0],[0,0,0,0,1,1,0],
+  [0,0,1,1,1,0,0],[0,0,0,0,1,1,0],[0,1,1,0,1,1,0],[0,0,1,1,1,0,0]
+].map(row=>row.map(value=>value ? .9 : -.9));
+let seed=38285;
+function randomFixed() {
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  return (seed+.5)/4294967296;
+}
+const noisePixels=grid(7,7,()=>Math.sqrt(-2*Math.log(randomFixed()))*Math.cos(2*Math.PI*randomFixed()));
+const noisyPixel=(signal,noise,mix)=>Math.sqrt(1-mix)*signal+Math.sqrt(mix)*noise;
+const pixelBackground=value=>'hsl(223 14% '+fmt(52+45*clamp(value,-1,1),1)+'%)';
+let diffSelected=[3,3];
+function renderPixelGrid(host,data,interactive) {
+  matrix(host,data,interactive ? {selected:diffSelected,pick:(row,col)=>{
+    diffSelected=[row,col]; renderDiffusion();
+  },format:()=>''} : {format:()=>''});
+  for(const cell of host.children) {
+    const r=Number(cell.dataset.r),c=Number(cell.dataset.c),value=data[r][c];
+    cell.style.setProperty('--tile',pixelBackground(value));
+    if(interactive) cell.setAttribute('aria-label','第 '+(r+1)+' 行第 '+(c+1)+' 列，加噪后为 '+decimals(value));
+  }
+}
+function renderDiffusion() {
+  const mix=number('diff-noise');
+  const [r,c]=diffSelected;
+  const output=grid(7,7,(row,col)=>noisyPixel(signalPixels[row][col],noisePixels[row][col],mix));
+  renderPixelGrid(byId('diff-input'),signalPixels,false);
+  renderPixelGrid(byId('diff-output'),output,true);
+  display('diff-noise-value',fmt(mix*100,0)+'%');
+  display('diff-calc','xₜ = √ᾱ · x₀ + √(1 − ᾱ) · ε\n第 '+(r+1)+' 行第 '+(c+1)+' 列 = √'+fmt(1-mix)+
+    ' × '+signed(signalPixels[r][c])+' + √'+fmt(mix)+' × '+signed(noisePixels[r][c])+' ≈ '+decimals(output[r][c]));
+}
+bindChanges(['diff-noise'],renderDiffusion);
+
+byId('copy-example').addEventListener('click',async()=>{
+  const code=byId('torch-example');
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    display('copy-status','已复制 Python 示例。');
+  } catch {
+    const selection=window.getSelection();
+    const range=document.createRange();
+    range.selectNodeContents(code);
+    selection.removeAllRanges(); selection.addRange(range);
+    display('copy-status','代码已选中。按 Ctrl+C 或 ⌘C 复制。');
+  }
+});
+
+const glossary=[
+  ['neuron','神经元、权重、偏置','感知机 threshold neuron dense affine 线性 神经元公式'],
+  ['neuron','激活函数','relu sigmoid tanh identity 非线性 恒等'],
+  ['convolution','卷积层、卷积核、特征图','conv2d kernel feature map 卷基层 滤波器 权重共享'],
+  ['spatial','步长与步幅（Stride）','stride step 滑窗 跳步 步距 kernel size 卷积 池化 想移动多少格'],
+  ['spatial','输出尺寸、填充、膨胀率','padding same valid dilation ceil mode 下采样 核尺寸 有效核 空洞卷积'],
+  ['spatial','感受野与累计步长','receptive field rf jump 理论感受野 输出步长 output stride'],
+  ['spatial','转置卷积与输出补偿','transposed convolution deconvolution 反卷积 output padding 上采样'],
+  ['spatial','分组卷积和深度可分离卷积','groups depthwise separable pointwise 1x1 通道参数'],
+  ['convolution','多通道和卷积参数量','rgb channels 参数计算 通道 448'],
+  ['pooling','最大池化、平均池化与全局池化','max pooling average global adaptive 赤化层 池化层 下采样 步长'],
+  ['training','前向传播和计算损失','forward loss 前向推理 残差'],
+  ['training','反向传播、梯度与链式法则','backward backpropagation 后向传播 反传 后项传播 局部导数 relu'],
+  ['batch','Batch Size、Epoch 和 Step','批大小 mini batch 批处理 迭代 轮 数据加载 梯度累积 微批 有效批大小 步长'],
+  ['building','手写数字 CNN 的每层形状','nchw input shape flatten softmax 全连接 展平 mnist'],
+  ['math','张量形状、广播、参数量','tensor axis reshape 广播 参数 内存 显存 位宽'],
+  ['math','向量、标量、矩阵与梯度检查','linear algebra calculus 计算图 有限差分 偏导 链式法则'],
+  ['objectives','分类阈值和混淆矩阵','threshold confusion matrix fp tp fn tn 误报 漏报'],
+  ['objectives','准确率、查准率、召回率与 F1','accuracy precision recall f1 auc 指标 分类'],
+  ['objectives','回归、二分类、多分类和多标签','回归损失 mse mae huber bce 分类 多标签 regression'],
+  ['objectives','检测、分割和交叉熵','cross entropy logits mAP IoU dice 目标检测 分割 损失'],
+  ['optimization','梯度下降、Momentum、Adam','sgd adamw 优化器 optimizer 动量'],
+  ['optimization','学习率、Warmup、余弦调度','learning rate scheduler cosine 调度 训练步长 optimizer step 参数更新量'],
+  ['optimization','Xavier、He 初始化和梯度裁剪','initialization 范数 clip 梯度消失 梯度爆炸'],
+  ['generalization','BatchNorm、LayerNorm 与 RMSNorm','归一化 标准化 bn ln rms norm batch normalization 轴'],
+  ['generalization','残差连接与跳连','residual skip connection 加法 拼接'],
+  ['generalization','过拟合、欠拟合和正则化','overfit underfit dropout 权重衰减 早停 数据增强'],
+  ['generalization','数据泄漏、类别不平衡、分布偏移','训练集 验证集 测试集 分组切分 时间切分 泛化'],
+  ['attention','自注意力、Q/K/V 与多头注意力','attention query key value scaled dot product multihead 交叉注意力'],
+  ['attention','Transformer、掩码、位置编码','causal mask token embedding rope encoder decoder'],
+  ['attention','KV Cache 和自回归推理','缓存 上下文 推理 预填充 kvcache'],
+  ['model-atlas-entry','视觉与大模型时间线','计算机视觉 alexnet resnet faster r-cnn yolo26 unet bert gpt deepseek qwen llava imagenet 图谱'],
+  ...families.map((entry,i)=>['architectures',entry.title,entry.name+' '+entry.use,i]),
+  ['generative','扩散模型、加噪与去噪','diffusion ddpm gaussian noise flow matching'],
+  ['generative','VAE、GAN 与自回归生成','生成器 判别器 自编码器 kl 散度 潜变量 采样 top-p'],
+  ['generative','自监督、对比学习和强化学习','self supervised contrastive rl reward 奖赏 训练范式'],
+  ['generative','预训练、迁移学习、微调与 LoRA','lora peft fine tuning 低秩 adapter freeze 冻结'],
+  ['practice','训练流程和排错','debug nan baseline reproducibility evaluate 训练实践'],
+  ['pytorch-guide','PyTorch 最小训练示例','pytorch code xor python loss.backward 代码'],
+  ['practice','混合精度、量化、蒸馏与剪枝','amp quantization int8 distillation pruning 部署 可解释性'],
+  ['quiz','自测与解析','练习 题目 quiz 检验'],
+  ...(typeof atlasModels==='undefined' ? [] : atlasModels.map(model=>[
+    'model-atlas-entry',model.name,model.keywords,undefined,'models.html#model-'+model.id
+  ]))
+];
+const searchBox=byId('topic-search');
+const topicResults=byId('topic-results');
+const normalizeQuery=text=>text.toLowerCase().normalize('NFKC').trim();
+function renderSearch() {
+  const raw=normalizeQuery(searchBox.value);
+  const searchTerms=raw.split(/\s+/).filter(Boolean);
+  const results=searchTerms.length ? glossary
+    .map(entry=>{
+      const title=normalizeQuery(entry[1]), body=normalizeQuery(entry.slice(1,3).join(' '));
+      return {entry,rank:searchTerms.every(term=>body.includes(term)) ? (title.includes(raw) ? 2 : 1) : 0};
+    })
+    .filter(hit=>hit.rank>0).sort((a,b)=>b.rank-a.rank) : [];
+  display('topic-status',!raw ? '' : results.length ?
+    (results.length>10 ? '显示前 10 项，共 '+results.length+' 项。' : results.length+' 项匹配') :
+    '未找到匹配。可以试试更短的关键词。');
+  topicResults.hidden=results.length===0;
+  topicResults.replaceChildren(...results.slice(0,10).map(({entry})=>{
+    const [id,title,keywords,family,external]=entry;
+    const li=document.createElement('li');
+    const destination=byId(id);
+    const a=document.createElement('a'); a.href=external ||
+      (destination?.matches('a.atlas-entry') ? destination.getAttribute('href') : '#'+id);
+    const header=document.createElement('strong'); header.textContent=title;
+    const detail=document.createElement('span');
+    detail.textContent=destination?.querySelector('h2, summary')?.textContent ||
+      (external ? '跳到时间线中的模型解释' : destination?.matches('a.atlas-entry') ? '进入 2012—2026 年模型索引' : keywords);
+    a.append(header,detail);
+    a.addEventListener('click',()=>{
+      if(family!==undefined) { familyIndex=family; renderFamily(); }
+      if(byId(id)?.tagName==='DETAILS') byId(id).open=true;
+    });
+    li.append(a);
+    return li;
+  }));
+}
+searchBox.addEventListener('input',renderSearch);
+searchBox.addEventListener('keydown',event=>{
+  if(event.key==='Enter') topicResults.querySelector('a')?.click();
+  if(event.key==='Escape') { searchBox.value=''; renderSearch(); }
+});
+
+const questions = [
+  {prompt:'5 × 5 输入，3 × 3 卷积核，步幅 2、填充 1，输出大小是多少？',
+    options:['2 × 2','3 × 3','5 × 5'],answer:1,explanation:'⌊(5 + 2 × 1 − 3) ÷ 2⌋ + 1 = 3，两边都是 3。'},
+  {prompt:'2 × 2 最大池化窗口里是 [1, 3; 5, 6]，输出是什么？',
+    options:['3.75','5','6'],answer:2,explanation:'最大池化取最大值 6。平均池化才会得到 (1 + 3 + 5 + 6) ÷ 4 = 3.75。'},
+  {prompt:'10 个训练样本，Batch Size = 4，保留最后一小批，一轮更新几次？',
+    options:['2 次','3 次','4 次'],answer:1,explanation:'分成 4、4、2 共三批，每批做一次更新。末批平均梯度除以 2。'},
+  {prompt:'权重 w = 0.7，梯度 −0.2，学习率 0.1，更新后的 w 是多少？',
+    options:['0.68','0.70','0.72'],answer:2,explanation:'w ← 0.7 − 0.1 × (−0.2) = 0.72。梯度是负数，沿负梯度方向更新会增大权重。'},
+  {prompt:'全连接层有 32 个输入、16 个输出，且每个输出有一个偏置，参数量是多少？',
+    options:['48','512','528'],answer:2,explanation:'权重有 32 × 16 = 512 个，加上 16 个偏置。换一个 Batch Size，参数量仍为 528。'},
+  {prompt:'二分类有 6 个真正例（TP）、2 个误报（FP）、4 个漏报（FN），召回率是多少？',
+    options:['60%','75%','80%'],answer:0,explanation:'召回率 = 6/(6+4) = 60%。查准率的分母是预测为正的样本数，为 6/(6+2) = 75%。'},
+  {prompt:'对形状为「样本 × 特征」的矩阵，在特征轴做 LayerNorm 会怎样计算？',
+    options:['每列独立算跨样本的均值与方差','每行独立算这一条样本的均值与方差','所有值一起求一个均值与方差'],answer:1,explanation:'每行代表一个样本，按该样本的特征维归一化，其他样本变化不会改变它这一行的统计量。'},
+  {prompt:'使用因果掩码时，第 2 个 token 可以看到哪些位置？',
+    options:['只有第 1 个','第 1 和第 2 个','所有位置'],answer:1,explanation:'因果掩码保留当前位置及之前的位置。未来位置被排除，其 Softmax 权重为 0。'},
+  {prompt:'训练损失继续下降，验证损失开始上升，该优先检查什么？',
+    options:['过拟合与训练验证数据分布','是否已经达到了测试集最佳分数','把测试集加入训练'],answer:0,explanation:'训练与验证差距扩大可能是过拟合。也要确认数据切分、分布与评估流程合理。'},
+  {prompt:'扩散加噪实验的噪声比例为 100% 时，输出来自哪里？',
+    options:['完全来自原始信号','原始信号与噪声各占一半','完全来自选定的噪声'],answer:2,explanation:'此时 ᾱ = 0，√ᾱ · x₀ = 0，√(1 − ᾱ) · ε = ε。'},
+  {prompt:'核大小 K = 3、膨胀率 D = 2，有效跨度是多少？',
+    options:['3 格','5 格','6 格'],answer:1,explanation:'核取第 0、2 和 4 格，这三个位置从起点到终点覆盖 5 格。公式是 2 × (3 − 1) + 1 = 5。'},
+  {prompt:'输入 7 × 7，核大小 3 × 3，步长 2，膨胀率 1，无填充，输出是什么？',
+    options:['3 × 3','4 × 4','5 × 5'],answer:0,explanation:'每轴窗口起点为 0、2、4，最后一个窗口刚好覆盖到索引 6。'},
+  {prompt:'一条网络路径连续经过步长 2、2、1 的三层，最后相邻输出在原输入上间隔几格？',
+    options:['3 格','4 格','5 格'],answer:1,explanation:'累计步长是步长相乘得到的 2 × 2 × 1 = 4。感受野的大小还取决于各层的核和膨胀率。'},
+  {prompt:'转置卷积输入长度 5，K = 3、S = 2、D = 1、P = 1、OP = 1，输出长度是多少？',
+    options:['8','9','10'],answer:2,explanation:'(5 − 1) × 2 − 2 × 1 + 3 + 1 = 10。把 OP 改成 0，则输出 9。'}
+];
+questions.forEach((question,i)=>{
+  const field=document.createElement('fieldset');
+  const legend=document.createElement('legend');
+  legend.textContent=(i+1)+'. '+question.prompt; field.append(legend);
+  question.options.forEach((option,j)=>{
+    const label=document.createElement('label');
+    const radio=document.createElement('input');
+    radio.type='radio'; radio.name='quiz-'+i; radio.value=j;
+    label.append(radio,option); field.append(label);
+  });
+  const feedback=document.createElement('p');
+  feedback.id='quiz-feedback-'+i; feedback.className='feedback'; field.append(feedback);
+  byId('quiz-items').append(field);
+});
+const quiz=byId('quiz-form');
+quiz.addEventListener('submit',event=>{
+  event.preventDefault();
+  const answers=new FormData(quiz);
+  let correct=0;
+  questions.forEach((question,i)=>{
+    const selected=answers.get('quiz-'+i);
+    const feedback=byId('quiz-feedback-'+i);
+    const pass=selected!==null && Number(selected)===question.answer;
+    correct+=Number(pass);
+    feedback.dataset.result=pass ? 'correct' : 'incorrect';
+    feedback.textContent=(pass ? '答对了。' : selected===null ? '尚未作答。' : '再算一下。')+question.explanation;
+  });
+  display('quiz-status','答对 '+correct+' / '+questions.length+' 题。');
+});
+quiz.addEventListener('reset',()=>{
+  questions.forEach((_,i)=>display('quiz-feedback-'+i,''));
+  display('quiz-status','');
+});
+
+const navigation = Array.from(document.querySelectorAll('.nav a'));
+const chapters = navigation.map(link=>document.querySelector(link.hash));
+function updateReading() {
+  const root=document.documentElement;
+  const scrollable=root.scrollHeight-innerHeight;
+  byId('reading').style.width=(scrollable>0 ? 100*scrollY/scrollable : 0)+'%';
+  let current=0;
+  chapters.forEach((chapter,i)=>{ if (chapter.getBoundingClientRect().top<Math.min(220,innerHeight*.35)) current=i; });
+  if (scrollY+innerHeight>=root.scrollHeight-3) current=chapters.length-1;
+  navigation.forEach((link,i)=>{
+    if (i===current) link.setAttribute('aria-current','true');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll',updateReading,{passive:true});
+const resize=new ResizeObserver(()=>{
+  paintHero(); paintActivation(); paintTraining(); paintOptimizer(); updateReading();
+});
+['hero-network','activation-chart','train-network','optimizer-chart'].forEach(id=>resize.observe(byId(id)));
+
+renderNeuron(); renderConv(); renderPool(); renderSpatial(); applyReceptivePreset(); renderTraining();
+renderBatch(); renderArchitecture(); renderShapes(); renderMetrics(); renderOptimizer();
+renderNorm(); renderAttention(); renderFamily(); renderDiffusion(); updateReading();
+</script>
+</body>
+</html>

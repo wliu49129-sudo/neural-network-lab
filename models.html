@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>视觉与大模型时间线 · 神经网络实验室</title>
+<link rel="stylesheet" href="models.css">
+<script src="models-data.js" defer></script>
+<script src="model-structures.js" defer></script>
+<script src="models.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="sitebar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">◫</span>神经网络实验室</a>
+    <nav class="topnav" aria-label="图谱导航">
+      <a href="#timeline">时间线</a><a href="model-compare.html">全部模型对比</a><a href="inference.html">真实图片实验</a>
+    </nav>
+    <a class="return-link" href="index.html">← 返回课程</a>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <header class="hero">
+    <div class="hero-copy">
+      <p class="hero-date">2012—2026</p>
+      <h1>计算机视觉与<br>大模型时间线</h1>
+      <p>从识别一张图片到理解图文。按年份或任务找模型，点开就能读到它的输入、输出和核心做法。</p>
+      <a href="#timeline" class="hero-button">浏览模型 ↓</a>
+    </div>
+    <div class="hero-path" aria-label="代表性模型脉络">
+      <a href="#model-alexnet"><span>2012</span><div><strong>AlexNet</strong><small>卷积与图像分类</small></div><b aria-hidden="true">↘</b></a>
+      <a href="#model-resnet"><span>2015</span><div><strong>ResNet</strong><small>更深的卷积骨干</small></div><b aria-hidden="true">↘</b></a>
+      <a href="#model-vit"><span>2020</span><div><strong>ViT</strong><small>用注意力处理图像块</small></div><b aria-hidden="true">↘</b></a>
+      <a href="#model-mamba"><span>2023</span><div><strong>Mamba</strong><small>选择性状态空间模型</small></div><b aria-hidden="true">↘</b></a>
+      <a href="#model-llava"><span>2023 起</span><div><strong>VLM</strong><small>图像接入语言模型</small></div><b aria-hidden="true">↗</b></a>
+    </div>
+  </header>
+
+  <section id="timeline" aria-labelledby="timeline-title" class="section">
+    <div class="section-head">
+      <div><h2 id="timeline-title">按年份和任务看模型</h2><p>点开模型可以阅读解释、逐层看结构。年份按公开预印本、代表会议或产品首次发布记录。</p></div>
+
+    </div>
+    <div class="arch-shortcuts" aria-label="直接打开代表性模型结构图">
+      <span>逐层看结构</span>
+      <button type="button" data-open-arch="yolo11">YOLO11n <span aria-hidden="true">↗</span></button>
+      <button type="button" data-open-arch="resnet">ResNet-50 <span aria-hidden="true">↗</span></button>
+      <button type="button" data-open-arch="vit">ViT-B/16 <span aria-hidden="true">↗</span></button>
+      <a class="infer-entry" href="inference.html">上传图片看真实特征 ↗</a>
+      <a href="model-compare.html">比较 64 个模型与概念 ↗</a>
+    </div>
+    <div class="filters">
+      <label class="search-label" for="model-search">搜索模型或概念</label>
+      <div class="search-row">
+        <input id="model-search" type="search" autocomplete="off" placeholder="例如 YOLO、图文对齐、去噪、状态空间">
+        <button type="button" id="clear-search">清除筛选</button>
+      </div>
+      <div class="filter-list" id="track-filter" role="group" aria-label="按任务筛选"></div>
+      <p class="search-status" id="search-status" role="status"></p>
+    </div>
+    <nav id="year-nav" class="year-nav" aria-label="跳到年份"></nav>
+    <div class="explore" id="explore">
+      <div id="chronology" class="chronology"></div>
+      <div class="model-column" id="model-column">
+        <article id="model-detail" class="model-detail" aria-label="模型解释"></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="tasks" class="section" aria-labelledby="tasks-title">
+    <div class="section-head"><div><h2 id="tasks-title">同一张图能回答哪些问题？</h2><p>按你需要的结果选任务，再点开对应模型。</p></div></div>
+    <div class="comparison">
+      <article><h3>图像分类</h3><p>看整张图，输出各类别的分数。CNN 的卷积、激活和池化逐步生成特征。</p><div><a href="#model-alexnet">AlexNet</a><a href="#model-resnet">ResNet</a><a href="#model-vit">ViT</a></div></article>
+      <article><h3>目标检测</h3><p>识别图中的多个目标并圈出位置。常见框参数为 (x, y, w, h)，具体坐标约定以实现为准。</p><div><a href="#model-faster-rcnn">Faster R-CNN</a><a href="#model-yolov1">YOLO</a><a href="#model-ssd">SSD</a></div></article>
+      <article><h3>图像分割</h3><p>语义分割给每个像素标记类别。实例分割还要区分同类别的不同个体，例如分别标出两辆车。</p><div><a href="#model-unet">U-Net</a><a href="#model-deeplabv3">DeepLabv3</a><a href="#model-mask-rcnn">Mask R-CNN</a></div></article>
+      <article><h3>图像生成</h3><p>依据文本或图像条件合成图像。扩散模型训练时用加噪后的样本学习去噪，生成时从噪声往回走。</p><div><a href="#model-vae">VAE</a><a href="#model-gan">GAN</a><a href="#model-ddpm">DDPM</a><a href="index.html#generative">加噪实验</a></div></article>
+      <article><h3>图像描述与对齐</h3><p>描述模型生成句子。对齐模型计算图文是不是匹配，有助于跨模态检索和识别。</p><div><a href="#model-show-tell">Show and Tell</a><a href="#model-clip">CLIP</a><a href="#model-blip">BLIP</a></div></article>
+      <article><h3>LLM 与 VLM</h3><p>LLM 处理语言任务。VLM 将视觉信息接入语言模型，可按图片回答问题并生成文字。</p><div><a href="#model-transformer">Transformer</a><a href="#model-gpt3">GPT-3</a><a href="#model-llava">LLaVA</a><a href="#model-qwen-vl">Qwen-VL</a></div></article>
+    </div>
+  </section>
+
+
+  <footer><a href="index.html">← 神经网络实验室</a><a href="#main">↑ 返回页首</a></footer>
+</main>
+<dialog id="arch-dialog" class="arch-dialog" aria-labelledby="arch-name">
+  <header class="arch-header">
+    <div><p id="arch-scope" class="arch-scope"></p><h2 id="arch-name">模型结构图</h2></div>
+    <form method="dialog"><button type="submit" class="arch-close" aria-label="关闭结构图" autofocus>关闭 ×</button></form>
+  </header>
+  <div class="arch-content">
+    <aside class="arch-layer-column"><h3>处理顺序</h3><ol id="arch-steps" class="arch-steps" aria-label="结构图的步骤"></ol></aside>
+    <section class="arch-inspect" aria-labelledby="arch-stage">
+      <div class="arch-stage-head"><h3 id="arch-stage"></h3><span id="arch-count"></span></div>
+      <div class="arch-visual" id="arch-visual" aria-label="当前步骤的张量形状示意"></div>
+      <p id="arch-explanation" class="arch-explanation"></p>
+      <p id="arch-equation" class="arch-equation"></p>
+      <div id="arch-branches" class="arch-branches" hidden></div>
+      <p id="arch-profile-note" class="arch-profile-note"></p>
+      <div class="arch-actions">
+        <button type="button" id="arch-prev">← 上一步</button>
+        <button type="button" id="arch-next">下一步 →</button>
+        <a id="arch-source" href="#timeline" target="_blank" rel="noopener noreferrer">查看结构来源 ↗</a>
+      </div>
+      <p class="sr-only" id="arch-live" role="status"></p>
+    </section>
+  </div>
+</dialog>
+<noscript><p>启用 JavaScript 后可以按年份查找并打开模型说明。</p></noscript>
+</body>
+</html>

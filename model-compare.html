@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>全部模型对比 · 神经网络实验室</title>
+<link rel="stylesheet" href="models.css">
+<link rel="stylesheet" href="model-compare.css">
+<script src="models-data.js" defer></script>
+<script src="model-structures.js" defer></script>
+<script src="model-compare.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="sitebar"><div class="wrap bar-inner">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">◫</span>神经网络实验室</a>
+  <nav class="topnav" aria-label="站点导航"><a href="models.html">模型时间线</a><a href="http://127.0.0.1:8765/inference.html">真实图片实验</a></nav>
+  <a class="return-link" href="models.html">← 返回时间线</a>
+</div></header>
+<main id="main" class="wrap">
+  <header class="compare-head"><p>视觉与大模型时间线</p><h1>把不同模型放在一起看</h1><p>从 64 个模型与概念中选 2–4 个，对照任务、输入输出、各阶段尺寸和结构。带「本机可运行」标记的模型还可以继续做同图推理。</p></header>
+  <section class="compare-workbench" aria-labelledby="selected-title">
+    <header class="section-head"><div><h2 id="selected-title">选中模型的并排对比</h2><p id="select-status" role="status"></p></div><a class="compare-run" id="compare-live" href="http://127.0.0.1:8765/inference.html">用已选图像模型实际运行 ↗</a></header>
+    <div class="compare-presets" id="compare-presets" role="group" aria-label="预选对比方案"></div>
+    <div class="compare-columns" id="compare-columns"></div>
+  </section>
+  <section class="section" id="catalog" aria-labelledby="catalog-title">
+    <header class="section-head"><div><h2 id="catalog-title">浏览 64 个模型与概念</h2><p>用任务筛选，也可以直接搜模型名、别名或用途。</p></div></header>
+    <div class="catalog-controls">
+      <label for="compare-search">搜索 <input type="search" id="compare-search" autocomplete="off" placeholder="例如 VMamba 或 图像分割"></label>
+      <label for="catalog-track">任务 <select id="catalog-track"></select></label>
+    </div>
+    <p id="catalog-status" role="status"></p>
+    <div class="catalog-grid" id="compare-catalog"></div>
+  </section>
+  <footer><a href="models.html">← 模型时间线</a><a href="#main">↑ 返回页首</a></footer>
+</main>
+</body>
+</html>
