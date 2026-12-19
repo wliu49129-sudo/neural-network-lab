@@ -6,9 +6,11 @@
 
 ## 快速开始
 
-下载或克隆仓库后，用浏览器打开 `index.html` 即可浏览课程、时间线和结构图。
+打开[在线课程](https://wliu49129-sudo.github.io/neural-network-lab/)即可浏览课程、时间线和结构图。下载或克隆仓库后，也可以离线打开 `index.html`。
 
 要运行真实推理，请使用 Python 3.11 或 3.12，在项目目录执行下列命令。建议先创建并激活虚拟环境。
+
+[本机图片推理指南](https://wliu49129-sudo.github.io/neural-network-lab/inference-setup.html)提供 Windows、Linux 和 macOS 的分系统步骤。下面是 Windows 和 Linux 的通用安装命令。
 
 ```bash
 python -m pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cpu

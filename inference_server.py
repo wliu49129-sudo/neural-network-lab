@@ -69,6 +69,7 @@ STATIC = {
     "index.html", "models.html", "models.css", "models.js", "model-structures.js",
     "models-data.js",
     "model-compare.html", "model-compare.js", "model-compare.css",
+    "inference-setup.html",
 }
 RGB_IMAGE_TYPES = {"JPEG", "PNG", "WEBP"}
 INPUT_NOTICE = {

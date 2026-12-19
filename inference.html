@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>真实图片推理实验 · 神经网络实验室</title>
+<script>
+  if (location.hostname.endsWith('.github.io')) {
+    location.replace('inference-setup.html' + location.search);
+  }
+</script>
 <link rel="stylesheet" href="models.css">
 <link rel="stylesheet" href="inference.css">
 <script src="inference.js" defer></script>
@@ -124,6 +129,6 @@
   </section>
   <footer><a href="models.html">← 模型时间线</a><a href="#main">↑ 返回页首</a></footer>
 </main>
-<noscript><p>启用 JavaScript 后可以选择图片并播放真实模型特征。</p></noscript>
+<noscript><p>启用 JavaScript 后可以选择图片并播放真实模型特征。<a href="inference-setup.html">查看本机运行步骤</a></p></noscript>
 </body>
 </html>

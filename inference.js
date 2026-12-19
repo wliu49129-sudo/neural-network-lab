@@ -50,6 +50,7 @@ function updateService(text, state) {
   byId('service-status').dataset.state = state;
 }
 async function checkService() {
+  if (location.hostname.endsWith('.github.io')) return;
   if (location.protocol === 'file:') {
     updateService('请打开本机推理页', 'error');
     const link = el('a', '打开本机推理服务');

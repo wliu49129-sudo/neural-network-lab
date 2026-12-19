@@ -84,7 +84,9 @@ function refreshSelected(writeUrl=true) {
   action.hidden=!keys.length;
   const base=location.protocol==='file:' ? 'http://127.0.0.1:8765/inference.html' : 'inference.html';
   action.href=base+'?models='+keys.join(',');
-  action.textContent='运行已选的 '+keys.length+' 个本机模型 ↗';
+  action.textContent=location.hostname.endsWith('.github.io')
+    ? '查看已选模型的本机运行步骤 ↗'
+    : '运行已选的 '+keys.length+' 个本机模型 ↗';
   get('select-status').textContent='已选 '+chosen.length+' / 4 项，其中 '+keys.length+' 个可做图片实测。';
   if(writeUrl) {
     const url=new URL(location.href);
