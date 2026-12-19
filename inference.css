@@ -7,7 +7,7 @@
 .setup-actions{display:grid;justify-items:start;gap:9px}
 .setup-actions a{padding:9px 12px;border:1px solid #aebde2;border-radius:8px;color:#fff;font-weight:720}
 .setup-actions a:first-child{background:#f0f5ff;color:#192f65}
-.setup-steps{display:grid;gap:13px;padding-left:1.5rem}
+.setup-steps{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;padding-left:1.5rem}
 .setup-platform{margin-top:8px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}
 .setup-platform summary{padding:9px 12px;font-weight:720;cursor:pointer}
 .setup-platform pre{padding:12px;margin:0;background:#edf2fa;overflow:auto}
